@@ -1,6 +1,6 @@
 # <img src="docs/images/amber.png" width="44" alt=""> AmberToolbox
 
-[简体中文](README.md) · [Download GUI EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.exe) · [Download full ZIP](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.zip) · [CLI & MCP reference](docs/automation.md) · [License](LICENSE)
+[简体中文](README.md) · [Download GUI EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.2.0/AmberToolbox-1.2.0-win-x64.exe) · [Download full ZIP](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.2.0/AmberToolbox-1.2.0-win-x64.zip) · [CLI & MCP reference](docs/automation.md) · [License](LICENSE)
 
 Inspect hardware, record sensor readings and correlate Windows events with storage and driver information. The desktop interface is primarily in Simplified Chinese. Settings includes an English inventory view. CLI commands, JSON keys and MCP tool names use English identifiers.
 
@@ -11,6 +11,14 @@ Inspect hardware, record sensor readings and correlate Windows events with stora
 1. On Windows 10 or 11 x64, double-click the standalone EXE for the GUI. It includes .NET Desktop and extracts native libraries on first launch. The executables are unsigned. Check the matching SHA-256 digest on the [Releases page](https://github.com/Mobius-Bron/AmberToolbox/releases).
 2. For CLI or MCP support, extract the full ZIP and run **`AmberToolbox.exe`** from its top folder. Keep the adjacent `dist` folder. A separate icon is available at `dist\AmberToolbox.ico`. Source archives require building.
 3. Select **一键体检** for a local check. **导出报告** saves full reports, while **分享摘要** previews a short Markdown summary for issue reports.
+
+## Personalize the monitor
+
+Open **实时监控 → 编辑布局**. Choose the dashboard or floating panel, select metrics and drag to reorder or use the arrows. Set 1–4 columns and save with **保存布局**. Presets include gaming, rendering and storage/network. Click a card to inspect its trend.
+
+The floating panel has separate metrics, density, opacity and always-on-top preferences. Drag the title bar to reposition it. Ctrl+E opens its editor. The same sampling session stays active when you change pages or minimize the main window while the floating panel is open. Settings are stored in `%LOCALAPPDATA%\AmberToolbox\monitor-layout.json`, without sample values.
+
+![Customizable monitoring dashboard](docs/images/live-dark.png)
 
 ## Automation
 

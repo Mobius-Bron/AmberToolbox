@@ -53,6 +53,7 @@ Copy-Item -LiteralPath src/AmberToolbox.App/Amber.ico -Destination (Join-Path $d
 # Only these repository files are shipped alongside the dotnet publish output.
 $files = @('README.md','README.en.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.md','SECURITY.md','CONTRIBUTING.md',
  'start-gui.cmd','amber.cmd','install.cmd','docs\automation.md','docs\testing.md','docs\roadmap.md','docs\releasing.md','docs\images\amber.png','docs\images\overview.png',
+ 'docs\images\live.png','docs\images\live-dark.png','docs\images\layout-editor.png','docs\images\overlay.png',
  'docs\images\diagnostics.png',"docs\releases\$release.md",'examples\inventory.py','examples\mcp.json','examples\rules.json','examples\smoke.ps1',
  'notices\dotnet-MIT.txt','notices\dotnet-third-party.txt','notices\windowsdesktop-runtime-license.txt',
  'notices\core-runtime-license.txt','notices\core-runtime-third-party.txt')

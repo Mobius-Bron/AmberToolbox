@@ -4,7 +4,42 @@ using System.Text.RegularExpressions;
 
 namespace AmberToolbox.App;
 
-public record MenuItem(string Key, string Label, string Shape, int Gap = 0);
+public record MenuItem(string Key, string Label, string Shape, int Gap = 0)
+{
+    public string Number => Key switch
+    {
+        "home" => "01",
+        "check" => "02",
+        "live" => "03",
+        "hardware" => "04",
+        "smart" => "05",
+        "devices" => "06",
+        "extra" => "07",
+        "bench" => "08",
+        "tools" => "09",
+        "history" => "10",
+        _ => "11"
+    };
+    public string Caption => Key switch
+    {
+        "home" => "OVERVIEW",
+        "check" => "DIAGNOSTICS",
+        "live" => "MONITOR",
+        "hardware" => "INVENTORY",
+        "smart" => "STORAGE",
+        "devices" => "DEVICES",
+        "extra" => "PLATFORM",
+        "bench" => "BENCHMARK",
+        "tools" => "PERIPHERALS",
+        "history" => "HISTORY",
+        "options" => "SETTINGS",
+        "storage" => "SSD / HDD",
+        "memory" => "RAM",
+        "board" => "MAINBOARD",
+        "system" => "OS",
+        _ => Key.ToUpperInvariant()
+    };
+}
 public record Card(MenuItem Link, string Title, string Subtitle, string Ink, string Tint);
 public record Fact(string Key, string Value);
 public record Detail(string Name, string Shape, string Index, Fact[] Fields);

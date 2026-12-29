@@ -29,14 +29,29 @@ public partial class MainWindow
         Resources["CardBg"] = Paint(CardBg);
         Resources["Line"] = Paint(Edge);
         Foreground = Paint(Ink);
-        Background = Paint(dark ? "#101A2C" : "#F5F7FA");
+        Background = Paint(Ground);
     }
     private static Brush Paint(string s) => (Brush)new BrushConverter().ConvertFromString(s)!;
-    private string Ink => _dark ? "#F4F6FC" : "#182538";
-    private string Muted => _dark ? "#AFBCD2" : "#5A6A82";
-    private string CardBg => _dark ? "#202F47" : "#FFFFFF";
-    private string Edge => _dark ? "#344763" : "#DBE3ED";
+    private string Ink => _dark ? "#F1F3F0" : "#181C1C";
+    private string Ground => _dark ? "#111415" : "#ECEEEB";
+    private string Muted => _dark ? "#B0B9B7" : "#565F61";
+    private string CardBg => _dark ? "#202526" : "#FFFFFF";
+    private string Edge => _dark ? "#394042" : "#CED2CF";
+    private const string Gold = "#FFCA25";
 
+    private StackPanel PageHeading(MenuItem page)
+    {
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 5) };
+        heading.Children.Add(new Border { Width = 5, Background = Paint(Gold), Margin = new Thickness(0, 5, 11, 5) });
+        var title = Label(page.Label, 27, true);
+        title.Margin = new Thickness(0);
+        title.FontWeight = FontWeights.Bold;
+        var code = Label(page.Caption, 12, true, Muted);
+        code.FontFamily = new FontFamily("Consolas");
+        code.Margin = new Thickness(14, 6, 0, 0);
+        heading.Children.Add(title); heading.Children.Add(code);
+        return heading;
+    }
     private TextBlock Label(string s, double size = 14, bool bold = false, string? color = null)
         => new()
         {
@@ -68,7 +83,7 @@ public partial class MainWindow
     {
         Child = child,
         Background = Paint(bg ?? CardBg),
-        CornerRadius = new CornerRadius(13),
+        CornerRadius = new CornerRadius(2),
         BorderBrush = Paint(Edge),
         BorderThickness = new Thickness(1),
         Margin = new Thickness(0, 0, 0, 14),
@@ -77,7 +92,7 @@ public partial class MainWindow
     private Button ActionButton(string name, Action action, bool primary = false)
     {
         var button = new Button { Content = name, Style = (Style)FindResource("Action"), Height = 36, Padding = new Thickness(15, 0, 15, 0) };
-        if (primary) { button.Background = Paint("#FFB53E"); button.BorderBrush = Paint("#E9A030"); }
+        if (primary) { button.Background = button.BorderBrush = Paint(Gold); button.Foreground = Paint("#191B16"); }
         button.Click += (_, _) => { try { action(); } catch (Exception ex) { ShowProblem(ex); } };
         return button;
     }
@@ -121,7 +136,7 @@ public partial class MainWindow
         Foreground = Paint("#182538"),
         BorderBrush = Paint("#BECBDC")
     };
-    private static DataGrid Table(double height) => new()
+    private DataGrid Table(double height) => new()
     {
         Height = height,
         IsReadOnly = true,
@@ -131,17 +146,29 @@ public partial class MainWindow
         HeadersVisibility = DataGridHeadersVisibility.Column,
         RowHeight = 32,
         ColumnHeaderHeight = 35,
-        Background = Brushes.White,
-        Foreground = Paint("#192843"),
+        Background = Paint(CardBg),
+        Foreground = Paint(Ink),
+        RowBackground = Paint(CardBg),
         BorderThickness = new Thickness(0),
         GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
-        HorizontalGridLinesBrush = Paint("#EDF0F5"),
-        AlternatingRowBackground = Paint("#F7F9FC"),
+        HorizontalGridLinesBrush = Paint(Edge),
+        ColumnHeaderStyle = HeaderStyle(),
+        AlternatingRowBackground = Paint(_dark ? "#262C2C" : "#F6F7F5"),
         FontSize = 13,
         SelectionUnit = DataGridSelectionUnit.FullRow,
         EnableRowVirtualization = true,
         CanUserResizeRows = false
     };
+    private Style HeaderStyle()
+    {
+        var s = new Style(typeof(DataGridColumnHeader));
+        s.Setters.Add(new Setter(BackgroundProperty, Paint(_dark ? "#333939" : "#E6EAE7")));
+        s.Setters.Add(new Setter(ForegroundProperty, Paint(Ink)));
+        s.Setters.Add(new Setter(FontWeightProperty, FontWeights.Bold));
+        s.Setters.Add(new Setter(PaddingProperty, new Thickness(6, 0, 4, 0)));
+        s.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(0)));
+        return s;
+    }
     private static void Column(DataGrid grid, string name, string key, double width = 1)
         => grid.Columns.Add(new DataGridTextColumn
         {
@@ -155,7 +182,9 @@ public partial class MainWindow
         _pageLife.Cancel();
         _pageLife = new();
         var token = _pageLife.Token;
-        _overlay?.Close(); _overlay = null;
+        _drawLive = null;
+        _buildLive = null;
+        if (_model.Selected.Key != "live" && _overlay == null) StopMonitor();
         Page.ScrollToTop();
         Workspace.Content = null;
         if (_model.IsClassic) return;
@@ -165,20 +194,20 @@ public partial class MainWindow
             Content = panel,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Background = Paint(_dark ? "#101A2C" : "#F5F7FA")
+            Background = Brushes.Transparent
         };
         var selected = _model.Selected;
-        panel.Children.Add(Label(selected.Label, 25, true));
+        if (selected.Key == "live") { Live(panel); return; }
+        panel.Children.Add(PageHeading(selected));
         var sub = Label(selected.Key switch
         {
             "check" => "关联硬件快照、设备管理器与系统事件，结果只保留在本机。",
-            "live" => "查看最近 60 次采样。离开本页会停止监控并关闭悬浮窗。",
             "smart" => "NVMe SMART 与 Windows 存储计数。寿命消耗为设备估值，不能预测故障时间。",
             "extra" => "查询当前设备驱动、硬件外设、电池和服务器平台。仅查看，不自动修改驱动。",
             "bench" => "定量测量本机性能，或在温度保护下进行限时稳定性测试。",
             "tools" => "检查连接质量、屏幕和输入设备。外部连接及声音测试均由你主动发起。",
             "history" => "只保存手动选择留存的快照。可对比最近两份记录。",
-            _ => "调整本次会话、载入本地规则，查看命令行与自动化用法。"
+            _ => "设置外观和采样间隔，载入本地规则，查看自动化用法。"
         }, 13, false, Muted);
         sub.Margin = new Thickness(0, 0, 0, 20);
         panel.Children.Add(sub);
@@ -186,7 +215,6 @@ public partial class MainWindow
         {
             switch (selected.Key)
             {
-                case "live": await Live(panel, token); break;
                 case "check": await CheckView(panel, token); break;
                 case "extra": case "smart": await Extra(panel, selected.Key == "smart", token); break;
                 case "history": Timeline(panel); break;

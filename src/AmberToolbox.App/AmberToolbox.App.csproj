@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Amber.ico" />
+    <Resource Include="Module.png" />
     <EmbeddedResource Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md;../../notices/*.txt"
                       LogicalName="AmberToolbox.Notices.%(Filename)%(Extension)" />
     <ProjectReference Include="../AmberToolbox.Core/AmberToolbox.Core.csproj" />

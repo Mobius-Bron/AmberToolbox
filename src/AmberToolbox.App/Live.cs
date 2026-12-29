@@ -1,149 +1,203 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Input;
+using System.Windows.Automation;
 using AmberToolbox.Core;
-using Microsoft.Win32;
 
 namespace AmberToolbox.App;
 
 public partial class MainWindow
 {
-    private async Task Live(StackPanel panel, CancellationToken token)
+    private void Live(StackPanel panel)
     {
-        var history = new Queue<Sample>();
-        var trends = new Trends();
-        var labels = Telemetry.Metrics;
-        string[] ids = labels.Keys.ToArray();
-        var select = Choice(ids.Select(k => labels[k].Label + "   /   " + labels[k].Unit).ToArray(), 0, 175);
-        var summary = Label("正在读取传感器…", 13, false, Muted);
-        var alert = Label("", 13, true, "#C76322");
-        var tiles = new UniformGrid { Columns = 4, Margin = new Thickness(-5, 0, -5, 0) };
-        string[] featured = ["cpu.loadPct", "memory.loadPct", "gpu.loadPct", "storage.tempC"];
-        var values = new Dictionary<string, TextBlock>();
-        foreach (var key in featured)
+        void Build()
         {
-            var text = Label("—", 24, true); values[key] = text;
-            var card = Box(Stack(Label(labels[key].Label, 13, false, Muted), text));
-            card.Margin = new Thickness(5, 0, 5, 13);
-            card.Cursor = Cursors.Hand;
-            card.MouseLeftButtonUp += (_, _) => select.SelectedIndex = Array.IndexOf(ids, key);
-            tiles.Children.Add(card);
-        }
+            panel.Children.Clear();
+            var cfg = _layout.Main;
+            var state = Mono("", 12, Muted);
+            var paused = ActionButton("暂停", TogglePause);
+            var save = ActionButton("导出采样", ExportMonitor);
+            var overlay = ActionButton("悬浮窗", ToggleOverlay);
+            var edit = ActionButton("编辑布局", () => EditLayout(false), true);
+            var controls = Row(paused, save, overlay, edit);
+            controls.Margin = new Thickness(0, 0, -10, 0);
+            panel.Children.Add(RowWithTools(PageHeading(_model.Selected), controls));
+            var warning = Label("", 13, true, _dark ? "#FFB483" : "#AC3F0A");
+            var status = RowWithTools(state, warning); status.Margin = new Thickness(0, 2, 0, 16);
+            panel.Children.Add(status);
+            var window = new UniformGrid { Columns = cfg.Columns, Margin = new Thickness(-5, 0, -5, 3) };
+            var tiles = new Dictionary<string, (TextBlock Number, SignalPlot Plot, Border Frame)>();
+            string selected = _layout.Focus;
 
-        var canvas = new Canvas { Height = 148, ClipToBounds = true, Margin = new Thickness(0, 7, 0, 3) };
-        var graphNote = Label("等待采样", 12, false, Muted);
-        var table = Table(339);
-        Column(table, "传感器", "Label", 1.7); Column(table, "当前", "Current"); Column(table, "最小", "Low");
-        Column(table, "平均", "Avg"); Column(table, "最大", "High"); Column(table, "单位", "Unit", .75);
-        var status = Label("", 13, false, Muted);
-        var overlayText = Label("", 14, true, "#FFFFFF");
-        overlayText.Margin = new Thickness(16, 10, 16, 10);
-        void Overlay()
-        {
-            if (_overlay != null) { _overlay.Close(); return; }
-            _overlay = new Window
+            var chart = new SignalPlot(Paint(Gold), false) { Height = 156 };
+            var headline = Label("", 16, true, "#FFFFFF");
+            var unit = Mono("", 12, "#AAB6B2");
+            var statGrid = new UniformGrid { Columns = 1, Width = 153, Margin = new Thickness(24, 0, 0, 0) };
+            var readouts = new List<TextBlock>();
+            foreach (var title in new[] { "最大值    MAX", "平均值    AVG", "最小值    MIN" })
             {
-                Title = "AmberToolbox · 监控",
-                Owner = this,
-                Topmost = true,
-                Background = Paint("#16263B"),
-                ResizeMode = ResizeMode.NoResize,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                ShowInTaskbar = false,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Content = overlayText
+                var num = Mono("—", 20, "#FAFCF7");
+                readouts.Add(num);
+                statGrid.Children.Add(Stack(Label(title, 11, false, "#B2BCBB"), num));
+            }
+            var graphBody = RowWithTools(chart, statGrid);
+            graphBody.Margin = new Thickness(0, 6, 0, 0);
+            var graph = Box(Stack(RowWithTools(headline, unit), graphBody), "#1B1F20");
+            graph.BorderBrush = Paint("#1B1F20");
+            graph.Padding = new Thickness(20, 14, 16, 9);
+            var grid = new StackPanel();
+            var allMetrics = false;
+            var statLabels = new Dictionary<string, TextBlock[]>();
+            void PrepareRows()
+            {
+                grid.Children.Clear();
+                statLabels.Clear();
+                void AddRow(string? id, string[] values)
+                {
+                    var row = new Grid { Height = id == null ? 34 : 35, Background = Paint(id == null ? Ground : CardBg) };
+                    bool heading = id == null;
+                    var cells = new List<TextBlock>();
+                    for (int idx = 0; idx < values.Length; idx++)
+                    {
+                        double factor = idx == 0 ? 2.4 : idx == 5 ? .88 : 1.23;
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(factor, GridUnitType.Star) });
+                        var cell = heading || idx == 0 ? Label(values[idx], 13, heading, heading ? Muted : Ink) : Mono(values[idx], 14, idx == 1 ? Ink : Muted);
+                        cell.Margin = new Thickness(9, 0, 3, 0);
+                        cell.TextWrapping = TextWrapping.NoWrap;
+                        cell.TextTrimming = TextTrimming.CharacterEllipsis;
+                        if (idx == 1) cell.FontWeight = FontWeights.Bold;
+                        if (idx != 0 && idx != 5) cell.HorizontalAlignment = HorizontalAlignment.Right;
+                        if (idx == 5) cell.Margin = new Thickness(20, 0, 3, 0);
+                        if (idx == 0) cell.ToolTip = values[idx];
+                        Grid.SetColumn(cell, idx);
+                        cells.Add(cell); row.Children.Add(cell);
+                    }
+                    if (id != null) statLabels[id] = cells.ToArray();
+                    grid.Children.Add(new Border { Child = row, BorderBrush = Paint(Edge), BorderThickness = new Thickness(0, 0, 0, 1) });
+                }
+                AddRow(null, ["传感器", "当前", "最小", "平均", "最大", "单位"]);
+                foreach (var id in allMetrics ? Metrics.Keys.ToArray() : cfg.Keys)
+                    AddRow(id, [Metrics[id].Label, "—", "—", "—", "—", Metrics[id].Unit]);
+            }
+            PrepareRows();
+            var toggleAll = ActionButton("显示全部", () => { });
+            toggleAll.Height = 29;
+            toggleAll.Click += (_, _) =>
+            {
+                allMetrics = !allMetrics; toggleAll.Content = allMetrics ? "仅看已选" : "显示全部"; PrepareRows(); _drawLive?.Invoke();
             };
-            _overlay.Closed += (_, _) => { if (_overlay != null) _overlay.Content = null; _overlay = null; };
-            _overlay.Show();
-        }
-        bool paused = false;
-        var pause = ActionButton("暂停", () => { }, true);
-        pause.Click += (_, _) => { paused = !paused; pause.Content = paused ? "继续" : "暂停"; };
-        void Save()
-        {
-            if (history.Count == 0) return;
-            var dialog = new SaveFileDialog { Title = "导出最近 3600 个采样点", Filter = "CSV|*.csv|JSON|*.json", FileName = $"monitor-{DateTime.Now:yyyyMMdd-HHmmss}", OverwritePrompt = false };
-            if (dialog.ShowDialog(this) != true) return;
-            string content = dialog.FilterIndex == 2 ? Inventory.Json(history) :
-                "at," + string.Join(',', ids) + "\r\n" + string.Join("\r\n", history.Select(s => s.At.ToString("O") + "," +
-                    string.Join(',', ids.Select(k => s.Values[k]?.ToString(CultureInfo.InvariantCulture) ?? ""))));
-            Inventory.SaveNew(dialog.FileName, content);
-        }
-        void Chart()
-        {
-            if (history.Count == 0 || select.SelectedIndex < 0) return;
-            string key = ids[select.SelectedIndex];
-            var data = history.TakeLast(60).Select(s => s.Values[key]).ToArray();
-            double max = Math.Max(1, Math.Ceiling((data.Max() ?? 0) * 1.15));
-            if (labels[key].Unit == "%") max = Math.Min(100, Math.Max(10, max));
-            double width = canvas.ActualWidth, h = canvas.Height;
-            canvas.Children.Clear();
-            for (int n = 0; n <= 4; n++) canvas.Children.Add(new Line { X1 = 0, X2 = width, Y1 = n * h / 4, Y2 = n * h / 4, Stroke = Paint(Edge), StrokeThickness = 1 });
-            Polyline? line = null;
-            for (int i = 0; i < data.Length; i++)
+            var caption = Label("会话统计", 16, true);
+            var reset = ActionButton("清空统计", () =>
             {
-                if (data[i] is not double v) { line = null; continue; }
-                var x = data.Length == 1 ? width - 4 : 4 + (width - 8) * i / (data.Length - 1);
-                var y = Math.Clamp(h - v / max * h, 2, h - 2);
-                if (line == null)
+                if (_samples.Count == 0) return;
+                if (MessageBox.Show(this, "清空当前会话的曲线与统计？已导出的文件不受影响。", "实时监控", MessageBoxButton.YesNo,
+                        MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                _trends = new Trends(); _samples.Clear(); _latest = null; _drawLive?.Invoke(); _drawOverlay?.Invoke();
+            });
+            reset.Height = 29;
+            var statsBox = Box(Stack(RowWithTools(caption, Row(toggleAll, reset)), grid));
+            statsBox.Padding = new Thickness(17, 11, 17, 9);
+
+            foreach (var k in cfg.Keys)
+            {
+                var name = Label(Metrics[k].Label, 13, true);
+                name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis;
+                var num = Mono("—", 29, Ink);
+                var suffix = Mono(Metrics[k].Unit, 13, Muted); suffix.Margin = new Thickness(7, 8, 0, 0);
+                var valueRow = new StackPanel { Orientation = Orientation.Horizontal };
+                valueRow.Children.Add(num); valueRow.Children.Add(suffix);
+                var plot = new SignalPlot(Paint(_dark ? "#FFCD39" : "#007B78"), true) { Height = 24, Margin = new Thickness(0, 4, 0, 0) };
+                var group = Stack(name, new Viewbox
                 {
-                    line = new Polyline { Stroke = Paint("#188981"), StrokeThickness = 2.4, StrokeLineJoin = PenLineJoin.Round };
-                    canvas.Children.Add(line);
+                    Stretch = Stretch.Uniform,
+                    StretchDirection = StretchDirection.DownOnly,
+                    Height = 34,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Child = valueRow
+                });
+                if (cfg.Sparklines) group.Children.Add(plot);
+                var tile = Box(group);
+                tile.Padding = new Thickness(15, 11, 15, 10); tile.Margin = new Thickness(0); tile.BorderThickness = new Thickness(1, 3, 1, 1);
+                tiles[k] = (num, plot, tile);
+                var hit = new Button
+                {
+                    Content = tile,
+                    Style = (Style)FindResource("Click"),
+                    Margin = new Thickness(5, 0, 5, 11),
+                    ToolTip = Metrics[k].Label + " · 点击查看趋势，拖动卡片调整顺序"
+                };
+                AutomationProperties.SetName(hit, Metrics[k].Label);
+                hit.Click += (_, _) =>
+                {
+                    selected = k;
+                    StoreLayout(_layout with { Focus = k, Chart = true });
+                    graph.Visibility = Visibility.Visible;
+                    _drawLive?.Invoke();
+                };
+                ReorderHandle(hit, hit, k, key =>
+                {
+                    var moved = cfg.Move(Array.IndexOf(cfg.Keys, key), Array.IndexOf(cfg.Keys, k));
+                    if (StoreLayout(_layout with { Main = moved })) Build();
+                }, "AmberToolbox.Live");
+                window.Children.Add(hit);
+            }
+            window.SizeChanged += (_, _) =>
+            {
+                var cols = Math.Max(1, Math.Min(Math.Min(cfg.Columns, cfg.Keys.Length), (int)(window.ActualWidth / 152)));
+                if (window.Columns != cols) window.Columns = cols;
+            };
+            panel.Children.Add(window);
+            graph.Visibility = _layout.Chart ? Visibility.Visible : Visibility.Collapsed;
+            panel.Children.Add(graph);
+            if (_layout.Statistics) panel.Children.Add(statsBox);
+            panel.Children.Add(Label("点击指标查看趋势，拖动卡片调整顺序。横线代表未取得读数，统计会跳过空值。", 12, false, Muted));
+
+            void Draw()
+            {
+                var points = _samples.TakeLast(60).ToArray();
+                var brief = points.TakeLast(30).ToArray();
+                var stats = _trends.Result();
+                paused.Content = _paused ? "继续" : "暂停"; save.IsEnabled = _samples.Count > 0;
+                overlay.Content = _overlay == null ? "打开悬浮窗" : "关闭悬浮窗";
+                state.Text = _sensorFailure != null ? "采集停止  /  " + _sensorFailure : _paused ? "已暂停  /  PAUSED" :
+                    _latest == null ? "正在连接传感器…" : $"实时采样   /   {_latest.At:HH:mm:ss}    ·    {_period} ms    ·    {_latest.Values.Count(p => p.Value != null)} / {Metrics.Count} 项有读数";
+                warning.Text = _latest == null ? "" : string.Join("    ", _latest.Values.Where(p => p.Key.EndsWith(".tempC", StringComparison.Ordinal) && p.Value >= _alarm)
+                    .Select(p => $"{Metrics[p.Key].Label} {p.Value} °C  超温"));
+                foreach (var (k, tile) in tiles)
+                {
+                    bool active = selected == k && graph.Visibility == Visibility.Visible;
+                    tile.Frame.BorderBrush = Paint(active ? Gold : Edge);
+                    tile.Number.Text = ValueOf(k);
+                    tile.Number.Foreground = Paint(ValueOf(k) == "—" ? Muted : Ink);
+                    if (cfg.Sparklines) tile.Plot.Update(brief, k);
                 }
-                line.Points.Add(new Point(x, y));
-                if (i == data.Length - 1)
+                if (graph.Visibility == Visibility.Visible)
                 {
-                    var dot = new Ellipse { Width = 8, Height = 8, Fill = Paint("#FBAC2E") };
-                    Canvas.SetLeft(dot, x - 4); Canvas.SetTop(dot, y - 4); canvas.Children.Add(dot);
+                    headline.Text = Metrics[selected].Label + "    /    " + Metrics[selected].Unit;
+                    unit.Text = $"TREND   ·   {points.Length} / 60";
+                    chart.Update(points, selected);
+                    var s = stats.GetValueOrDefault(selected);
+                    readouts[0].Text = s?.Max.ToString("0.##") ?? "—";
+                    readouts[1].Text = s?.Avg.ToString("0.##") ?? "—";
+                    readouts[2].Text = s?.Min.ToString("0.##") ?? "—";
+                }
+                if (!_layout.Statistics) return;
+                foreach (var (key, cells) in statLabels)
+                {
+                    var stat = stats.GetValueOrDefault(key);
+                    cells[1].Text = ValueOf(key);
+                    cells[2].Text = stat?.Min.ToString("0.##") ?? "—";
+                    cells[3].Text = stat?.Avg.ToString("0.##") ?? "—";
+                    cells[4].Text = stat?.Max.ToString("0.##") ?? "—";
                 }
             }
-            graphNote.Text = data.All(v => v == null) ? "该传感器当前不可用，未填入零值。" :
-                $"最近 {data.Length} 个采样点     ·     纵轴 0 – {max} {labels[key].Unit}     ·     当前 {data[^1]?.ToString("0.##") ?? "—"} {labels[key].Unit}";
+            _drawLive = Draw;
+            Draw();
         }
-        select.SelectionChanged += (_, _) => Chart();
-        canvas.SizeChanged += (_, _) => Chart();
-        panel.Children.Add(Row(pause, ActionButton("悬浮窗", Overlay), ActionButton("导出采样", Save), summary));
-        panel.Children.Add(tiles); panel.Children.Add(Box(Stack(Row(select, alert), canvas, graphNote)));
-        panel.Children.Add(Box(Stack(Label("本次会话统计", 16, true), table, status)));
-        panel.Children.Add(Label("CPU 温度、风扇与电压优先读取本机已有的 LibreHardwareMonitor / OpenHardwareMonitor WMI 数据。横线代表未取得读数。", 12, false, Muted));
-        var display = new Progress<Sample>(sample =>
-        {
-            if (token.IsCancellationRequested || paused) return;
-            history.Enqueue(sample); if (history.Count > 3600) history.Dequeue();
-            trends.Add(sample);
-            var stats = trends.Result();
-            string Val(string k) => sample.Values[k]?.ToString("0.##") ?? "—";
-            foreach (var k in featured) values[k].Text = Val(k) + (sample.Values[k] == null ? "" : " " + labels[k].Unit);
-            summary.Text = $"{sample.At:HH:mm:ss}   ·   {sample.Values.Count(v => v.Value != null)} / {ids.Length} 项有读数";
-            status.Text = "统计忽略缺失值。当前目标采样间隔 " + _period + " ms。";
-            var high = sample.Values.Where(p => p.Key.EndsWith(".tempC", StringComparison.Ordinal) && p.Value >= _alarm);
-            alert.Text = string.Join("   ", high.Select(p => $"{labels[p.Key].Label} {p.Value} °C  超过提醒值"));
-            table.ItemsSource = ids.Select(key => new
-            {
-                Label = labels[key].Label,
-                Current = Val(key),
-                Low = stats.GetValueOrDefault(key)?.Min.ToString("0.##") ?? "—",
-                Avg = stats.GetValueOrDefault(key)?.Avg.ToString("0.##") ?? "—",
-                High = stats.GetValueOrDefault(key)?.Max.ToString("0.##") ?? "—",
-                labels[key].Unit
-            }).ToArray();
-            overlayText.Text = $"CPU  {Val("cpu.loadPct")}%     RAM  {Val("memory.loadPct")}%\nGPU  {Val("gpu.loadPct")}%     {Val("gpu.tempC")} °C     {Val("gpu.watts")} W";
-            Chart();
-        });
-        await Task.Run(async () =>
-        {
-            using var probe = new Telemetry();
-            await Task.Delay(250, token);
-            while (!token.IsCancellationRequested)
-            {
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-                if (!Volatile.Read(ref paused)) ((IProgress<Sample>)display).Report(probe.Next());
-                await Task.Delay(Math.Max(1, _period - (int)sw.ElapsedMilliseconds), token);
-            }
-        }, token);
+        _buildLive = Build;
+        Build();
+        EnsureMonitor();
     }
 }

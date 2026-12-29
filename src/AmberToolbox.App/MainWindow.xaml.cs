@@ -15,7 +15,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _model;
         _model.PageChanged += Navigate;
-        Closed += (_, _) => { _pageLife.Cancel(); _overlay?.Close(); };
+        _layout = MonitorLayout.Load();
+        _period = _layout.Interval;
+        ApplyTheme(_layout.Dark);
+        Closed += (_, _) => { _pageLife.Cancel(); _overlay?.Close(); StopMonitor(); };
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .96);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .96);
     }

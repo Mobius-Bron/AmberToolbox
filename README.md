@@ -7,7 +7,7 @@
 
 在 Windows 上查看电脑配置、监控硬件、排查故障。桌面窗口、命令行和 AI 客户端共用同一套采集逻辑。
 
-**[直接下载图形版 EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.exe)**　·　**[下载完整版 ZIP（含 CLI 和 MCP）](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.zip)**
+**[直接下载图形版 EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.2.0/AmberToolbox-1.2.0-win-x64.exe)**　·　**[下载完整版 ZIP（含 CLI 和 MCP）](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.2.0/AmberToolbox-1.2.0-win-x64.zip)**
 
 [全部版本与校验文件](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)　·　[命令行与 MCP](docs/automation.md)　·　[检测方法与限制](docs/testing.md)　·　[更新记录](CHANGELOG.md)
 
@@ -17,12 +17,33 @@
 
 两个版本都适用于 Windows 10 / 11 x64，已包含 .NET 桌面运行时。GitHub 的 `Source code` 压缩包仅供开发者编译。
 
-- **只想看电脑配置**　下载 `AmberToolbox-1.1.1-win-x64.exe`，直接双击琥珀色 A 图标。首次启动会把部分运行库释放到本机临时目录，可能需要几秒。
+- **只想看电脑配置**　下载 `AmberToolbox-1.2.0-win-x64.exe`，直接双击琥珀色 A 图标。首次启动会把部分运行库释放到本机临时目录，可能需要几秒。
 - **还需要命令行或 AI 调用**　完整解压 ZIP，双击第一层的 **`AmberToolbox.exe`**。请保留旁边的 `dist` 文件夹。独立图标在 `dist\AmberToolbox.ico`。
 
 打开 **一键体检**，查看需要优先处理的提醒。选择 **导出报告** 保留完整记录，或选择 **分享摘要** 预览适合贴到 Issue 的 Markdown。
 
-软件未做 Windows 代码签名。可用 `Get-FileHash .\AmberToolbox-1.1.1-win-x64.exe -Algorithm SHA256` 与同名 `.sha256` 文件核对。默认无需安装。可选的 `install.cmd` 会询问是否复制到当前用户的程序目录并添加带图标的开始菜单快捷方式。
+软件未做 Windows 代码签名。可用 `Get-FileHash .\AmberToolbox-1.2.0-win-x64.exe -Algorithm SHA256` 与同名 `.sha256` 文件核对。默认无需安装。可选的 `install.cmd` 会询问是否复制到当前用户的程序目录并添加带图标的开始菜单快捷方式。
+
+## 自定义监控
+
+打开 **实时监控 → 编辑布局**，分别配置 **实时面板** 和 **悬浮窗**。搜索或勾选指标，用拖动或上下箭头排序，选择每行 1–4 列，最后点 **保存布局**。每个面板至少保留一项。也可以从游戏、渲染、存储与网络或全部可用预设开始。
+
+![实时面板的指标卡、趋势曲线与统计](docs/images/live.png)
+
+- **实时面板**　直接拖动卡片可调整顺序。点击卡片切换主图，悬停查看时间和数值。迷你曲线、趋势大图和会话统计可分别开关。导出时可选择面板指标或全部指标。
+- **悬浮窗**　在监控页点击“打开悬浮窗”。拖动标题栏可移动，拖动数值块可排序，点击“编辑”或按 Ctrl+E 可配置列数、字号、置顶和不透明度。切换页面或最小化主窗口时悬浮窗继续采样。退出主程序时悬浮窗一并关闭。
+- **保存与恢复**　两块面板共用一次采样，暂停与继续同步。布局、悬浮位置、主题和间隔保存在 `%LOCALAPPDATA%\AmberToolbox\monitor-layout.json`。该文件只保存设置，不记录硬件读数。“重置当前面板”只重置当前选中的面板。
+
+<details>
+<summary>查看布局编辑器、游戏悬浮窗和深色主题</summary>
+
+![独立选择、排序和预览悬浮窗内容](docs/images/layout-editor.png)
+
+![六指标游戏悬浮窗](docs/images/overlay.png)
+
+![深色实时面板](docs/images/live-dark.png)
+
+</details>
 
 ## 从一个问题开始
 
@@ -39,7 +60,7 @@
 
 ![体检页按优先级列出提醒、证据和建议](docs/images/diagnostics.png)
 
-两张界面图均由 WPF 使用模拟数据渲染。体检报告可导出 HTML、PDF、JSON、Markdown、TXT 和 CSV。PDF 采用栅格化页面，适合打印。筛选数据建议使用 JSON。按 F5 刷新当前页，Esc 回到概览。
+本文界面图均由 WPF 使用模拟数据渲染。体检报告可导出 HTML、PDF、JSON、Markdown、TXT 和 CSV。PDF 采用栅格化页面，适合打印。筛选数据建议使用 JSON。按 F5 刷新当前页，Esc 回到概览。
 
 </details>
 

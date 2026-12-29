@@ -145,7 +145,7 @@ public partial class MainWindow
             Width = 645,
             Height = 475,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Paint(_dark ? "#101A2C" : "#F5F7FA")
+            Background = Paint(_dark ? "#111415" : "#ECEEEB")
         };
         var surface = Stack(Label("仅接收本窗口输入    ·    Esc 返回", 14, false, Muted),
             Box(Stack(Label("键盘", 13, false, Muted), key)), Box(Stack(Label("鼠标", 13, false, Muted), mouse)),
@@ -186,12 +186,12 @@ public partial class MainWindow
         var period = Choice(["500 ms", "1000 ms", "2000 ms"], Array.IndexOf(new[] { 500, 1000, 2000 }, _period), 125);
         var days = Choice(["7 天", "30 天", "90 天"], Array.IndexOf(new[] { 7, 30, 90 }, _days), 110);
         var alarm = Choice(["70 °C", "80 °C", "90 °C"], Array.IndexOf(new[] { 70d, 80d, 90d }, _alarm), 110);
-        period.SelectionChanged += (_, _) => _period = new[] { 500, 1000, 2000 }[period.SelectedIndex];
+        period.SelectionChanged += (_, _) => StoreLayout(_layout with { Interval = new[] { 500, 1000, 2000 }[period.SelectedIndex] });
         days.SelectionChanged += (_, _) => { _days = new[] { 7, 30, 90 }[days.SelectedIndex]; _last = null; };
         alarm.SelectionChanged += (_, _) => _alarm = new[] { 70d, 80d, 90d }[alarm.SelectedIndex];
-        panel.Children.Add(Box(Stack(Label("本次会话", 18, true), Row(Label("采样间隔"), period, Label("日志范围"), days, Label("温度提醒"), alarm),
-            Row(ActionButton(_dark ? "切换浅色" : "切换深色", () => { ApplyTheme(!_dark); Navigate(); }), ActionButton("English overview", English)),
-            Label("提醒温度仅影响监控页。压力测试有独立的保护上限。", 13, false, Muted))));
+        panel.Children.Add(Box(Stack(Label("显示与采样", 18, true), Row(Label("采样间隔"), period, Label("日志范围"), days, Label("温度提醒"), alarm),
+            Row(ActionButton(_dark ? "切换浅色" : "切换深色", () => { StoreLayout(_layout with { Dark = !_dark }); ApplyTheme(_layout.Dark); Navigate(); }), ActionButton("English overview", English)),
+            Label("主题、采样间隔和布局自动保存在本机。日志范围与提醒温度仅在本次会话生效。", 13, false, Muted))));
         var count = Label("已加载 " + _rules.Length + " 条本地规则", 13, false, Muted);
         panel.Children.Add(Box(Stack(Label("诊断规则扩展", 18, true),
             Label("载入 JSON 指标阈值，不执行脚本。选择后在下一次体检中生效。", 13, false, Muted), Row(ActionButton("选择规则文件", () =>
@@ -205,7 +205,7 @@ public partial class MainWindow
                 FontFamily = new FontFamily("Consolas"),
                 Text = "amber describe --json\namber scan --section cpu,gpu,smart --json\namber check --days 30 --json\namber monitor --interval 1000 --duration 60 --json",
                 IsReadOnly = true,
-                Background = Paint("#15253C"),
+                Background = Paint("#171B1C"),
                 Foreground = Paint("#F4F8FF"),
                 Padding = new Thickness(15),
                 BorderThickness = new Thickness(0)
@@ -225,9 +225,11 @@ public partial class MainWindow
         var file = Choice(names.Select(n => n[prefix.Length..]).ToArray(), 0, 310);
         var text = new TextBox
         {
-            FontFamily = new FontFamily("Consolas"), IsReadOnly = true,
+            FontFamily = new FontFamily("Consolas"),
+            IsReadOnly = true,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(12)
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Padding = new Thickness(12)
         };
         void Read()
         {
@@ -245,8 +247,13 @@ public partial class MainWindow
         panel.Children.Add(text);
         new Window
         {
-            Owner = this, Title = "AmberToolbox · 开源许可与声明", Width = 830, Height = 530,
-            Content = panel, Background = Paint(CardBg), Icon = Icon,
+            Owner = this,
+            Title = "AmberToolbox · 开源许可与声明",
+            Width = 830,
+            Height = 530,
+            Content = panel,
+            Background = Paint(CardBg),
+            Icon = Icon,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         }.ShowDialog();
     }
@@ -272,7 +279,7 @@ public partial class MainWindow
             Title = "AmberToolbox • English inventory",
             Width = 860,
             Height = 630,
-            Background = Paint(_dark ? "#101A2C" : "#F5F7FA"),
+            Background = Paint(_dark ? "#111415" : "#ECEEEB"),
             Content = new ScrollViewer { Content = body },
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         }.ShowDialog();
