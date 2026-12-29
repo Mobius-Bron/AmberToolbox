@@ -1,0 +1,18 @@
+[
+  {
+    "id": "memory.budget",
+    "metric": "memory.loadPct",
+    "op": "gte",
+    "threshold": 85,
+    "title": "当前内存使用率达到 85%",
+    "action": "核对主要应用的内存使用量，随后再次采样。"
+  },
+  {
+    "id": "storage.watch",
+    "metric": "storage.tempC",
+    "op": "gt",
+    "threshold": 65,
+    "title": "NVMe 温度超过自定义观察值",
+    "action": "观察持续时间，结合实际型号的温度规格复核。"
+  }
+]

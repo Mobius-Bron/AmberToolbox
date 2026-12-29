@@ -35,15 +35,42 @@ public class Dashboard : INotifyPropertyChanged
         new("display","显示器","M2,3 H22 V17 H2 Z M12,17 V21 M7,21 H17"),
         new("system","操作系统","M2,5 L10,4 V11 H2 Z M14,3 L22,2 V11 H14 Z M2,14 H10 V20 L2,19 Z M14,14 H22 V22 L14,21 Z")
     ];
+    public MenuItem[] HardwareTabs => Menu.Skip(2).ToArray();
+    public MenuItem[] Sidebar { get; }
+    public Dashboard()
+    {
+        Sidebar = [
+            Menu[0],
+            new("check","一键体检","M4,3 H20 V22 H4 Z M9,1 H15 V5 H9 Z M8,13 L11,16 L17,9"),
+            new("live","实时监控","M1,12 H6 L10,2 L14,22 L18,12 H23"),
+            new("hardware","硬件详情",Menu[2].Shape,18),
+            new("smart","硬盘健康",Menu[5].Shape),
+            Menu[1],
+            new("extra","驱动与平台","M12,2 L23,8 12,14 1,8 Z M1,13 L12,19 23,13 M1,18 L12,24 23,18"),
+            new("bench","性能与压力","M3,19 A10,10 0 1 1 21,19 M12,14 L18,8 M6,14 H3 M12,4 V7 M9,19 H15",18),
+            new("tools","网络与外设","M2,2 H22 V16 H2 Z M8,21 H16 M12,16 V21 M6,7 H10 V11 H6 Z M14,7 H18 M14,11 H18"),
+            new("history","历史对比","M3,10 A9,9 0 1 1 5,18 M2,4 V10 H8 M12,7 V13 L16,15"),
+            new("options","设置与帮助","M2,6 H8 M14,6 H22 M8,3 H14 V9 H8 Z M2,18 H12 M18,18 H22 M12,15 H18 V21 H12 Z")
+        ];
+    }
+    public MenuItem SidebarSelection
+    {
+        get => IsHardware ? Sidebar[3] : Selected;
+        set { if (value == null || value == SidebarSelection) return; Selected = value.Key == "hardware" ? Menu[2] : value; }
+    }
+    public event Action? PageChanged;
     private MenuItem? _selected;
     public MenuItem Selected
     {
         get => _selected ?? Menu[0];
-        set { if (value == null || value == Selected) return; _selected = value; Changed(); }
+        set { if (value == null || value == Selected) return; _selected = value; Changed(); PageChanged?.Invoke(); }
     }
-    public void Go(string key) => Selected = Menu.First(m => m.Key == key);
+    public void Go(string key) => Selected = Menu.Concat(Sidebar).First(m => m.Key == key);
+    public bool IsHardware => Menu.Skip(2).Contains(Selected);
+    public bool IsClassic => Menu.Contains(Selected);
+    public bool IsTool => !IsClassic;
     public bool IsHome => Selected.Key == "home";
-    public bool IsDetail => !IsHome;
+    public bool IsDetail => !IsHome && IsClassic;
     private Section? Result(string key) => Current?.Sections.GetValueOrDefault(key);
     private Item? First(string key) => Result(key)?.Items.FirstOrDefault();
     private string Value(string key, string field) => First(key) is { } entry
@@ -53,8 +80,8 @@ public class Dashboard : INotifyPropertyChanged
     public string SystemName => First("system")?.Name.Replace("Microsoft ", "") ??
         (Busy ? "正在识别系统" : "系统信息不可用");
     public string SystemLine => First("system") == null ? Result("system")?.Message ?? "正在连接 Windows 硬件接口" :
-        Join(Value("system","architecture"), "版本 " + Value("system","version"),
-            "运行 " + Regex.Replace(Value("system","uptimeSeconds"), "^0 天 ", ""));
+        Join(Value("system", "architecture"), "版本 " + Value("system", "version"),
+            "运行 " + Regex.Replace(Value("system", "uptimeSeconds"), "^0 天 ", ""));
     public string Completion => Current == null ? "本机硬件" :
         $"已采集   {Current.Sections.Count(pair => pair.Value.Status == "ok")} / {Current.Sections.Count} 项";
     public string CompletionColor => Current?.Status == "complete" ? "#63D5B1" : "#FFBE55";
@@ -90,7 +117,7 @@ public class Dashboard : INotifyPropertyChanged
             var cpu = First("cpu");
             var dims = Result("memory")?.Items ?? [];
             var ram = dims.Length > 0 && dims.All(d => d.Number("capacityBytes") > 0)
-                ? Inventory.Format(new("","", "bytes"), dims.Sum(i => i.Number("capacityBytes"))) : null;
+                ? Inventory.Format(new("", "", "bytes"), dims.Sum(i => i.Number("capacityBytes"))) : null;
             var gpu = First("gpu");
             var disk = First("storage");
             var cpuName = cpu == null ? null : Regex.Replace(cpu.Name, @"\s+(\d+-Core\s+)?Processor$", "");
@@ -114,7 +141,7 @@ public class Dashboard : INotifyPropertyChanged
     {
         get
         {
-            if (IsHome) return "";
+            if (!IsDetail) return "";
             if (Result(Selected.Key)?.Message is string message) return message;
             return Selected.Key switch
             {
@@ -134,7 +161,7 @@ public class Dashboard : INotifyPropertyChanged
         {
             if (IsHome || Result(Selected.Key) is not { } section) return [];
             var module = Catalog.Get(Selected.Key);
-            return section.Items.Select((item, index) => new Detail(item.Name, Selected.Shape, $"{index+1:00}",
+            return section.Items.Select((item, index) => new Detail(item.Name, Selected.Shape, $"{index + 1:00}",
                 module.Fields.Select(f => new Fact(f.Label, module.Display(item, f.Key))).ToArray())).ToArray();
         }
     }

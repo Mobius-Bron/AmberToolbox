@@ -55,12 +55,14 @@ public static class Inventory
         return match.Success ? match.Value : null;
     }
     public static string Version { get; } = typeof(Inventory).Assembly.GetName().Version!.ToString(3);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
+    private static readonly JsonSerializerOptions SingleLine = new(JsonOptions) { WriteIndented = false };
     public static string Json<T>(T value) => JsonSerializer.Serialize(value, JsonOptions);
+    public static string Line<T>(T value) => JsonSerializer.Serialize(value, SingleLine);
 
     public static void SaveNew(string file, string content)
     {
@@ -81,7 +83,7 @@ public static class Inventory
             {
                 result = await Task.Run(module.Read, cancellation)
                     .WaitAsync(TimeSpan.FromSeconds(timeoutSeconds), cancellation).ConfigureAwait(false);
-                if (result is { Items.Length: 0, Status: "ok" } && module.Key != "devices")
+                if (result is { Items.Length: 0, Status: "ok" } && module.Key is not ("devices" or "battery" or "peripherals" or "server" or "drivers"))
                     result = Section.Missing("系统没有返回该类设备。");
             }
             catch (OperationCanceledException) { throw; }
@@ -107,6 +109,7 @@ public static class Inventory
         if (value == null) return "未提供";
         string S(double n, string unit) => FormattableString.Invariant($"{n:0.##} {unit}").Trim();
         if (value is string text) return text;
+        if (value is double or decimal) return S(Convert.ToDouble(value, CultureInfo.InvariantCulture), f.Format);
         var v = Convert.ToInt64(value, CultureInfo.InvariantCulture);
         return f.Format switch
         {

@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _model;
+        _model.PageChanged += Navigate;
+        Closed += (_, _) => { _pageLife.Cancel(); _overlay?.Close(); };
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .96);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .96);
     }
@@ -28,9 +30,14 @@ public partial class MainWindow : Window
 
     private async void OnKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F5) { e.Handled = true; await _model.Refresh(); }
+        if (e.Key == Key.F5)
+        {
+            e.Handled = true;
+            if (_model.IsClassic) await _model.Refresh();
+            else { if (_model.Selected.Key == "check") _last = null; Navigate(); }
+        }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
-        { e.Handled = true; Save(); }
+        { e.Handled = true; if (_model.IsClassic) Save(); else if (_model.Selected.Key == "check" && _last != null) ExportReport(_last); }
         else if (e.Key == Key.Escape) { e.Handled = true; _model.Go("home"); }
     }
 
@@ -41,9 +48,12 @@ public partial class MainWindow : Window
         if (!_model.CanSave || _model.Current is not { } capture) return;
         var dialog = new SaveFileDialog
         {
-            Title = "导出完整硬件快照（请选择新文件）", Filter = "JSON 文件|*.json",
+            Title = "导出完整硬件快照（请选择新文件）",
+            Filter = "JSON 文件|*.json",
             FileName = $"amber-{capture.CapturedAt:yyyyMMdd-HHmmss}.json",
-            AddExtension = true, DefaultExt = ".json", OverwritePrompt = false
+            AddExtension = true,
+            DefaultExt = ".json",
+            OverwritePrompt = false
         };
         if (dialog.ShowDialog(this) != true) return;
         try { Inventory.SaveNew(dialog.FileName, Inventory.Json(capture)); }

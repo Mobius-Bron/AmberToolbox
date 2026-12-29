@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "AmberToolbox": {
+      "command": "C:\\Work\\AmberToolbox\\dist\\amber.exe",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -59,5 +59,27 @@ public static class Catalog
         ], WindowsReader.Devices)
     ];
 
-    public static Module Get(string key) => All.First(m => m.Key == key);
+    public static readonly Module[] Extra =
+    [
+        new("smart","硬盘健康","NVMe SMART / Windows Storage",
+        [
+            new("disk","物理盘编号","integer"),new("source","数据源"),new("temperature","温度","°C"),
+            new("wear","估计寿命消耗","%"),new("spare","可用备用空间","%"),new("warning","严重警告位掩码","integer"),
+            new("hours","通电时间","h"),new("cycles","通电次数","integer"),new("unsafe","非正常关机累计","integer"),
+            new("mediaErrors","介质错误","integer"),new("errors","错误日志条目","integer"),
+            new("readTB","累计读取","TB"),new("writtenTB","累计写入","TB"),new("warningMinutes","警告温度累计","min"),
+            new("criticalMinutes","临界温度累计","min"),new("readErrors","未纠正读取错误","integer"),
+            new("writeErrors","未纠正写入错误","integer"),new("port","当前存储端口","integer")
+        ],WindowsReader.Smart),
+        new("drivers","设备驱动","Win32_PnPSignedDriver",
+        [new("category","设备类别"),new("vendor","提供商"),new("version","版本"),new("date","日期"),new("signed","已签名"),new("inf","INF 文件")],WindowsReader.Drivers),
+        new("peripherals","外设清单","Win32_PnPEntity",
+        [new("category","设备类别"),new("vendor","厂商"),new("code","设备状态","deviceCode"),new("id","硬件类型 ID")],WindowsReader.Peripherals),
+        new("battery","电池","Win32_Battery / BatteryFullChargedCapacity",
+        [new("charge","剩余电量","%"),new("design","设计容量","mWh"),new("full","充满容量","mWh"),new("wear","容量损耗","%"),new("cycles","循环次数","integer")],WindowsReader.Battery),
+        new("server","平台与服务器","NUMA / Win32_PhysicalMemoryArray / IPMI",
+        [new("numa","NUMA 节点数","integer"),new("groups","处理器组数","integer"),new("sockets","处理器封装数","integer"),new("correction","固件报告纠错类型"),new("ipmi","IPMI 设备状态"),new("controllers","存储控制器")],WindowsReader.Server)
+    ];
+    public static readonly Module[] Extended = [.. All, .. Extra];
+    public static Module Get(string key) => Extended.First(m => m.Key == key);
 }

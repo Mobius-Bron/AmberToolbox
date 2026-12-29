@@ -22,12 +22,12 @@
           <TextBlock Text="{Binding Version}" Foreground="#9EACC1" DockPanel.Dock="Right" FontSize="12"/>
           <Path Style="{StaticResource LineIcon}" Stroke="#89A3BF" Width="14" Height="15"
             Data="M4,5 L12,2 20,5 V12 Q20,18 12,22 Q4,18 4,12 Z M8,11 L11,14 16,9"/>
-          <TextBlock Text="本地只读" Foreground="#9EACC1" Margin="8,0,0,0" FontSize="12"/>
+          <TextBlock Text="本地运行" Foreground="#9EACC1" Margin="8,0,0,0" FontSize="12"/>
         </DockPanel>
       </Border>
       <ListBox x:Name="Navigation" Background="Transparent" BorderThickness="0" Padding="0" Margin="13,0"
         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
-        ItemsSource="{Binding Menu}" SelectedItem="{Binding Selected,Mode=TwoWay}"
+        ItemsSource="{Binding Sidebar}" SelectedItem="{Binding SidebarSelection,Mode=TwoWay}"
         SelectionChanged="OnPageChanged" AutomationProperties.Name="功能导航">
         <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem" BasedOn="{StaticResource NavItem}">
@@ -38,10 +38,10 @@
     </DockPanel>
     <Grid Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3"/><RowDefinition/></Grid.RowDefinitions>
-      <Grid Margin="32,24,32,19">
+      <Grid Margin="32,24,32,19" Visibility="{Binding IsClassic,Converter={StaticResource Vis}}">
         <StackPanel HorizontalAlignment="Left">
           <TextBlock FontSize="25" FontWeight="SemiBold" Text="{Binding Selected.Label}"/>
-          <TextBlock Margin="1,5,0,0" Text="{Binding Timestamp}" FontSize="12" Foreground="{StaticResource Muted}"/>
+          <TextBlock Margin="1,5,0,0" Text="{Binding Timestamp}" FontSize="12" Foreground="{DynamicResource Muted}"/>
         </StackPanel>
         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Style="{StaticResource Action}" Click="Export" IsEnabled="{Binding CanSave}" ToolTip="导出当前完整快照 (Ctrl+S)" AutomationProperties.Name="导出 JSON">
@@ -87,7 +87,7 @@
                 </Grid>
               </Border>
             </Button>
-            <TextBlock Background="#FFF4D9" Padding="15,9" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Notice}"
+            <TextBlock Foreground="#754F16" Background="#FFF4D9" Padding="15,9" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Notice}"
               Visibility="{Binding ShowNotice,Converter={StaticResource Vis}}"/>
             <TextBlock Text="核心硬件" FontWeight="SemiBold" FontSize="17" Margin="0,20,0,12"/>
             <ItemsControl ItemsSource="{Binding Cards}" Margin="-7,-7">
@@ -102,12 +102,12 @@
                           <Path Style="{StaticResource LineIcon}" HorizontalAlignment="Center" Data="{Binding Link.Shape}" Stroke="{Binding Ink}" Width="20" Height="20"/>
                         </Border>
                         <TextBlock Text="{Binding Link.Label}" VerticalAlignment="Center" Margin="11,0,0,0" FontSize="14"
-                          Foreground="#425269" FontWeight="SemiBold"/>
+                          Foreground="{DynamicResource Muted}" FontWeight="SemiBold"/>
                       </DockPanel>
                       <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontWeight="SemiBold" FontSize="20"
-                        Foreground="#19263A" Margin="0,11,0,5" TextTrimming="CharacterEllipsis"/>
+                        Foreground="{DynamicResource Ink}" Margin="0,11,0,5" TextTrimming="CharacterEllipsis"/>
                       <TextBlock Text="{Binding Subtitle}" ToolTip="{Binding Subtitle}" FontSize="13"
-                        Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                        Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                   </Border>
                 </Button>
@@ -130,7 +130,13 @@
             </Button>
           </StackPanel>
           <StackPanel Visibility="{Binding IsDetail,Converter={StaticResource Vis}}">
-            <TextBlock Text="{Binding DetailNote}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,1,0,18"/>
+            <ItemsControl ItemsSource="{Binding HardwareTabs}" Margin="0,0,0,11" Visibility="{Binding IsHardware,Converter={StaticResource Vis}}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Button Style="{StaticResource Action}" Margin="0,0,6,6" Height="32" Padding="12,0" Tag="{Binding Key}" Click="OpenSection" Content="{Binding Label}"/>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding DetailNote}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,1,0,18"/>
             <TextBlock Visibility="{Binding Empty,Converter={StaticResource Vis}}" Text="{Binding AlertTitle}"
               FontSize="19" Margin="0,20" Foreground="#137762"/>
             <ItemsControl ItemsSource="{Binding Details}">
@@ -149,9 +155,9 @@
                       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate><DataTemplate>
                         <StackPanel Margin="0,10,15,8">
-                          <TextBlock Text="{Binding Key}" Foreground="{StaticResource Muted}" FontSize="12"/>
+                          <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                           <TextBox Text="{Binding Value,Mode=OneWay}" IsReadOnly="True" Background="Transparent" BorderThickness="0"
-                            TextWrapping="Wrap" Padding="0" Margin="-2,3,0,0" FontSize="15" Foreground="#142337"/>
+                            TextWrapping="Wrap" Padding="0" Margin="-2,3,0,0" FontSize="15" Foreground="{DynamicResource Ink}"/>
                         </StackPanel>
                       </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -162,6 +168,8 @@
           </StackPanel>
         </Grid>
       </ScrollViewer>
+      <ContentControl x:Name="Workspace" Grid.RowSpan="3" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch"
+        Visibility="{Binding IsTool,Converter={StaticResource Vis}}"/>
     </Grid>
   </Grid>
 </Window>

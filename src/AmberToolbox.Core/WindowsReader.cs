@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace AmberToolbox.Core;
 
-internal static class WindowsReader
+internal static partial class WindowsReader
 {
     private sealed record Row(Dictionary<string, object?> Data)
     {
@@ -71,8 +71,17 @@ internal static class WindowsReader
         var slots = arrays.Sum(a => a.Positive("MemoryDevices") ?? 0);
         string? MemoryType(long? type) => type switch
         {
-            18 => "DDR", 19 => "DDR2", 24 => "DDR3", 26 => "DDR4", 27 => "LPDDR",
-            28 => "LPDDR2", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => null
+            18 => "DDR",
+            19 => "DDR2",
+            24 => "DDR3",
+            26 => "DDR4",
+            27 => "LPDDR",
+            28 => "LPDDR2",
+            29 => "LPDDR3",
+            30 => "LPDDR4",
+            34 => "DDR5",
+            35 => "LPDDR5",
+            _ => null
         };
         return new(dimms.Select(r =>
         {
@@ -121,8 +130,19 @@ internal static class WindowsReader
             return new(physical.Where(r => r.Positive("Size") != null)
                 .Select(r => disk.Row(r.S("FriendlyName") ?? "磁盘", r.Positive("Size"),
                     r.N("MediaType") switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => null },
-                    r.N("BusType") switch { 1 => "SCSI", 3 => "ATA", 7 => "USB", 8 => "RAID", 10 => "SAS",
-                        11 => "SATA", 14 => "Virtual", 16 => "Storage Spaces", 17 => "NVMe", _ => null },
+                    r.N("BusType") switch
+                    {
+                        1 => "SCSI",
+                        3 => "ATA",
+                        7 => "USB",
+                        8 => "RAID",
+                        10 => "SAS",
+                        11 => "SATA",
+                        14 => "Virtual",
+                        16 => "Storage Spaces",
+                        17 => "NVMe",
+                        _ => null
+                    },
                     r.S("FirmwareVersion"), r.N("HealthStatus") switch
                     { 0 => "正常", 1 => "警告", 2 => "不健康", _ => null })).ToArray());
         }
@@ -187,8 +207,11 @@ internal static class WindowsReader
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key.Code)
             .Select(g => Catalog.Get("devices").Row(g.Key.Name, g.Key.Code, g.Count(), g.Key.Code switch
             {
-                10 => "设备无法启动", 22 => "设备已禁用", 28 => "未安装驱动程序",
-                31 => "Windows 无法加载所需驱动程序", 43 => "设备报告问题，Windows 已停止该设备",
+                10 => "设备无法启动",
+                22 => "设备已禁用",
+                28 => "未安装驱动程序",
+                31 => "Windows 无法加载所需驱动程序",
+                43 => "设备报告问题，Windows 已停止该设备",
                 _ => "请在设备管理器中查看详细信息"
             }, g.Key.Hardware)).ToArray());
     }

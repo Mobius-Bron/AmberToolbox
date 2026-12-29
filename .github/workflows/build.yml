@@ -1,0 +1,27 @@
+name: Windows build and test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test
+        shell: cmd
+        run: build.cmd
+      - name: Check CLI contract
+        shell: pwsh
+        run: |
+          $d = .\dist\amber.exe describe --json | ConvertFrom-Json
+          if ($d.schemaVersion -ne '1' -or $d.modules.Count -lt 15) { throw "CLI mismatch" }
+      - name: Build portable runtime
+        if: github.event_name == 'workflow_dispatch'
+        shell: cmd
+        run: publish-portable.cmd
