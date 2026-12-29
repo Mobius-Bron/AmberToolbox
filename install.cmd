@@ -1,7 +1,7 @@
 @echo off
 setlocal
-set "DST=%LOCALAPPDATA%\Programs\AmberToolbox\1.0.0"
-set "LAUNCH=%APPDATA%\Microsoft\Windows\Start Menu\Programs\AmberToolbox 1.0.0.cmd"
+set "DST=%LOCALAPPDATA%\Programs\AmberToolbox\1.1.0"
+set "LAUNCH=%APPDATA%\Microsoft\Windows\Start Menu\Programs\AmberToolbox 1.1.0.cmd"
 if not exist "%~dp0dist\AmberToolbox.exe" (
     echo Missing dist. Run build.cmd or use the complete release zip.
     exit /b 1
@@ -22,6 +22,6 @@ if not errorlevel 1 exit /b 1
 mkdir "%DST%" || exit /b 1
 xcopy "%~dp0dist\*" "%DST%\" /E /I /Q /H /Y >nul
 if errorlevel 1 exit /b 1
-echo @start "" "%%LOCALAPPDATA%%\Programs\AmberToolbox\1.0.0\AmberToolbox.exe">"%LAUNCH%"
+echo @start "" "%%LOCALAPPDATA%%\Programs\AmberToolbox\1.1.0\AmberToolbox.exe">"%LAUNCH%"
 if errorlevel 1 exit /b 1
 echo Ready: "%DST%\AmberToolbox.exe"

@@ -1,0 +1,79 @@
+name: Publish Windows release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/release-version.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Mobius-Bron/AmberToolbox'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and run tests
+        shell: cmd
+        run: build.cmd
+      - name: Package and smoke-test
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1
+          $zip = Get-Item ./artifacts/release/*.zip
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath ./artifacts/check
+          ./artifacts/check/AmberToolbox/examples/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            artifacts/release/*.zip
+            artifacts/release/*.sha256
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release
+      - name: Verify and publish the exact build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(tr -d '\r\n' < .github/release-version.txt)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          zip="AmberToolbox-${tag#v}-win-x64.zip"
+          (cd release && sha256sum -c "$zip.sha256")
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. No change made."
+            exit 0
+          fi
+          gh release create "$tag" "release/$zip" "release/$zip.sha256" \
+            --target "$GITHUB_SHA" --title "AmberToolbox $tag" \
+            --notes-file "docs/releases/$tag.md" --latest

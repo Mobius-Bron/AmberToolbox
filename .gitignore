@@ -11,3 +11,13 @@ TestResults/
 reports/
 *.local.json
 amber-*.json
+amber-*.html
+amber-*.pdf
+amber-*.csv
+amber-*.jsonl
+snapshot-*.json
+inspection-*.txt
+monitor*.json
+monitor*.csv
+report.html
+report.pdf

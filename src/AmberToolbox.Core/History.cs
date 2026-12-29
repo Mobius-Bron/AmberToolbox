@@ -27,17 +27,22 @@ public static class History
         var item = Capture(check);
         Inventory.SaveNew(Path.Combine(DirectoryPath, $"snapshot-{item.At.UtcDateTime:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.json"), Inventory.Json(item));
     }
-    public static RecordEntry[] List(int max = 50)
+    public static RecordEntry[] List(int max = 50) => ReadDirectory(DirectoryPath, max);
+
+    public static RecordEntry[] ReadDirectory(string directory, int max)
     {
+        if (max <= 0) return [];
         var result = new List<RecordEntry>();
-        if (Directory.Exists(DirectoryPath))
-            foreach (string file in Directory.GetFiles(DirectoryPath, "snapshot-*.json").OrderDescending().Take(max))
+        if (Directory.Exists(directory))
+            foreach (string file in Directory.EnumerateFiles(directory, "snapshot-*.json").OrderDescending(StringComparer.Ordinal))
             {
                 try
                 {
                     if (new FileInfo(file).Length > 8_000_000) continue;
                     var value = JsonSerializer.Deserialize<RecordEntry>(File.ReadAllText(file), Inventory.JsonOptions);
-                    if (value is { Facts: not null, Alerts: not null }) result.Add(value);
+                    if (value is not { Facts: not null, Alerts: not null } || value.At == default) continue;
+                    result.Add(value);
+                    if (result.Count == max) break;
                 }
                 catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
             }

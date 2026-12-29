@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.1.0
+
+- 新增分享摘要预览、复制 Markdown、`amber check --share` 和只读 MCP 工具 `amber_summary`。摘要基于字段白名单生成。
+- 网页报告默认折叠设备驱动和外设清单。体检页增加采集进度提示，刷新期间禁止导出旧记录。
+- 修复最新历史文件损坏时无法继续向前读取有效记录的问题。
+- 增加可复用的 Windows 自包含打包、SHA-256 验证和发布工作流。
+
 ## 1.0.0
 
 - 保持 v0.1.0 基础扫描和 JSON 契约 1。增加 smart、drivers、peripherals、battery、server。

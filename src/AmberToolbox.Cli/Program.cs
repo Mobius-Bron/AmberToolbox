@@ -20,7 +20,8 @@ if (args.Length == 0 || args is ["--help"] or ["-h"] or ["help"])
 
         amber scan [--section cpu,gpu] [--json] [--output FILE] [--timeout SECONDS]
         amber monitor [--section cpu,gpu] [--duration 60] [--interval 1000] [--json] [--output FILE]
-        amber check [--days 30] [--json] [--save]
+        amber check [--days 30] [--json] [--save] [--rules FILE]
+        amber check --share [--days 30] [--json]   仅输出精简摘要，不上传
         amber report --format html|pdf|md|csv|json|txt --output FILE
         amber history [--json]     amber compare [--json]
         amber network [--host HOST] [--json]
@@ -28,7 +29,7 @@ if (args.Length == 0 || args is ["--help"] or ["-h"] or ["help"])
         amber bench --test cpu|memory|disk|gpu [--json]
         amber stress --test cpu|memory|gpu|combined --duration 30 --confirm [--json]
         amber describe [--json]
-        amber mcp      启动只读 MCP stdio，支持本机硬件、传感器与体检摘要
+        amber mcp      启动只读 MCP stdio，支持本机硬件、传感器、诊断结果与精简摘要
         amber --version [--json]
 
         scan       读取硬件快照。默认 10 项基础信息，--section all 采集全部 15 项。

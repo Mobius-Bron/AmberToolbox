@@ -1,21 +1,41 @@
 # AmberToolbox
 
-A local Windows x64 hardware inventory, telemetry and diagnostics toolkit. The main desktop interface is in Simplified Chinese. The Settings page offers an English inventory view. CLI keys and MCP tools use English identifiers.
+[简体中文](README.md) · [Download for Windows x64](https://github.com/Mobius-Bron/AmberToolbox/releases/latest) · [CLI & MCP reference](docs/automation.md) · [License](LICENSE)
 
-## Start
+Inspect hardware, record sensor readings and correlate Windows events with storage and driver information. The desktop interface is primarily in Simplified Chinese. Settings includes an English inventory view. CLI commands, JSON keys and MCP tool names use English identifiers.
 
-Unpack the complete portable release and run `start-gui.cmd`. Run `dist\amber.exe --help` for command-line use. The portable build includes .NET Desktop. For source builds, use a Windows .NET 10 SDK with the desktop targeting pack and run `build.cmd`. Use `publish-portable.cmd` to publish with the runtime.
+![Hardware overview rendered using synthetic data](docs/images/overview.png)
 
-```bat
-dist\amber.exe scan --section all --json
-dist\amber.exe monitor --section cpu,gpu --interval 1000 --count 10 --json
-dist\amber.exe check --days 30 --json
-dist\amber.exe report --format html --output check.html
-dist\amber.exe mcp
+## Get started
+
+1. Download the **-win-x64.zip** asset on the [Releases page](https://github.com/Mobius-Bron/AmberToolbox/releases). The source archives do not contain executables.
+2. Extract the whole folder on Windows 10 or 11 x64. Run `start-gui.cmd` or `dist\AmberToolbox.exe`. The portable package includes .NET Desktop. The executables are unsigned. Compare the SHA-256 digest with the accompanying checksum file.
+3. Select **一键体检** for a local check. **导出报告** saves full reports, while **分享摘要** previews a short Markdown summary for issue reports.
+
+## Automation
+
+Run these commands from the extracted folder in PowerShell.
+
+```powershell
+.\dist\amber.exe describe --json
+.\dist\amber.exe scan --section cpu,memory,gpu,smart --json
+.\dist\amber.exe check --days 30 --share
+.\dist\amber.exe monitor --interval 1000 --count 10 --json
+.\dist\amber.exe report --format html --output report.html
 ```
 
-The MCP command waits for newline-delimited JSON-RPC requests on standard input. It exposes only inventory, sensor samples and check summaries. It does not accept commands to generate load, write files or probe a remote host.
+The default inventory contains 10 sections. Pass `--section all` for all 15. JSON streaming uses one record per line, with a final summary. Missing fields are null. A complete scan means the providers responded. It cannot certify hardware stability.
 
-A complete scan means providers responded. Missing values are null. GPU compute uses CUDA, and some monitoring fields require a separate hardware sensor provider. Stress tests are opt-in and require a temperature reading. Do not treat a successful sample as proof of full hardware stability.
+Use the [MCP example](examples/mcp.json) with an absolute path to the local `amber.exe`. The read-only stdio server exposes `amber_summary`, `amber_inventory`, `amber_sensors` and `amber_check`. Start with `amber_summary` to avoid passing device names or exact timestamps to the client. No tool can start a stress test, run a shell command or write a report. See the [Python example](examples/inventory.py).
 
-History is local and opt-in. Review hardware names before sharing reports. [License](LICENSE) · [Notices](THIRD-PARTY-NOTICES.md) · [Examples](examples)
+## Scope and privacy
+
+Report export supports HTML, PDF, Markdown, plain text, CSV and JSON. History is opt-in. Full reports and detailed tool responses may contain identifying device names. Review all data before sharing. The optional local model integration contacts an existing Ollama service on loopback only when requested.
+
+CPU temperature and fan readings may require a separate WMI sensor provider. GPU compute tests require a compatible NVIDIA CUDA device. Stress tests require temperature readings. The disk benchmark writes a temporary 32 MiB file. Save your work before running benchmarks.
+
+## Build
+
+On Windows x64 with .NET 10 SDK, run `build.cmd`. It restores, builds, tests and publishes the framework-dependent application to `dist`. Use PowerShell 7 and `./scripts/package.ps1` to build the self-contained release archive and its SHA-256 checksum.
+
+[MPL-2.0](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Mobius-Bron/AmberToolbox/issues/new/choose)

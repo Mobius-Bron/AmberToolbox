@@ -1,56 +1,79 @@
 # AmberToolbox · 琥珀工具箱
 
-Windows 10 / 11 x64 · v1.0.0 · C# / .NET 10 · MPL-2.0
+[![Windows 构建与测试](https://github.com/Mobius-Bron/AmberToolbox/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Mobius-Bron/AmberToolbox/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Mobius-Bron/AmberToolbox?label=Release&color=cc790c)](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)
+[![MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-21645d)](LICENSE)
+[English](README.en.md)
 
-用图形界面检查这台电脑，也能把同一套数据交给 CMD、Python 和支持 MCP 的 AI 客户端。默认在本地采集，打开软件不会自动运行跑分、启动压力测试或发送网络请求。
+在 Windows 上查看电脑配置、监控硬件、排查故障。桌面窗口、命令行和 AI 客户端共用同一套采集逻辑。
 
-[English](README.en.md) · [CLI 和 MCP 契约](docs/automation.md) · [测试方法](docs/testing.md) · [版本说明](CHANGELOG.md)
+**[下载 Windows x64 便携版](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)**　·　[命令行与 MCP](docs/automation.md)　·　[检测方法与限制](docs/testing.md)　·　[更新记录](CHANGELOG.md)
 
-## 快速开始
+![AmberToolbox 硬件概览，展示处理器、显卡、内存、物理盘和异常设备入口](docs/images/overview.png)
 
-- **便携包**　解压完整文件夹，双击 `start-gui.cmd` 或 `dist\AmberToolbox.exe`。便携包自带运行时，请保留 dist 内的所有文件。
-- **源码版**　安装 .NET 10 SDK 或具有 .NET 10 Windows Desktop 目标包的更新 SDK。在 Windows CMD 运行 `build.cmd`，会还原依赖、构建、测试并发布到 dist。再次构建前请先关闭正在使用的发布版。`publish-portable.cmd` 可构建自包含版。
-- **可选安装**　运行 `install.cmd` 并确认后，脚本会复制到当前用户的本地程序目录，在开始菜单添加一项。不会要求管理员权限或修改 PATH。退出应用后，可手动删除该版本目录及菜单项。默认便携使用无需安装。
+## 第一次使用
+
+1. 在 [Releases](https://github.com/Mobius-Bron/AmberToolbox/releases) 的 **Assets** 中下载文件名以 `-win-x64.zip` 结尾的压缩包。`Source code` 是源码。
+2. 完整解压，双击 `start-gui.cmd` 或 `dist\AmberToolbox.exe`。便携版自带 .NET 桌面运行时，面向 Windows 10 / 11 x64。请保留整个 `dist` 目录。
+3. 打开 **一键体检**，查看需要优先处理的提醒。选择 **导出报告** 保留完整记录，或选择 **分享摘要** 预览适合贴到 Issue 的 Markdown。
+
+软件未做 Windows 代码签名。可用 `Get-FileHash .\AmberToolbox-1.1.0-win-x64.zip -Algorithm SHA256` 与同名 `.sha256` 文件核对。默认无需安装。可选的 `install.cmd` 会询问是否复制到当前用户的程序目录并添加开始菜单入口。
+
+## 从一个问题开始
+
+| 遇到的情况 | 打开页面 | 重点看什么 |
+| --- | --- | --- |
+| 电脑偶尔卡住，硬盘仍显示健康 | 一键体检、硬盘健康 | 对照 NVMe SMART 与存储重置事件时间。单次超时不能确定硬盘已损坏。 |
+| 新装系统后设备不能用 | 设备异常、驱动与平台 | 设备错误代码、硬件类型 ID、驱动版本及签名状态。 |
+| 玩游戏时掉帧 | 实时监控、性能与压力 | 记录负载、温度和频率。3D 短测只衡量工具自带的场景。 |
+| 验收新机或二手电脑 | 硬件详情、网络与外设、验机清单 | 核对配置，检查屏幕、键鼠、手柄及音频，记录人工检查结果。 |
+| 更换硬件前后对比 | 一键体检 → 保存至历史 | 在历史对比页查看最近两份记录的差异。历史仅在手动保存后生成。 |
+
+<details>
+<summary>查看体检界面和报告格式</summary>
+
+![体检页按优先级列出提醒、证据和建议](docs/images/diagnostics.png)
+
+两张界面图均由 WPF 使用模拟数据渲染。体检报告可导出 HTML、PDF、JSON、Markdown、TXT 和 CSV。PDF 采用栅格化页面，适合打印。筛选数据建议使用 JSON。按 F5 刷新当前页，Esc 回到概览。
+
+</details>
+
+## CMD、PowerShell 和 AI
+
+在解压目录打开 **CMD**。PowerShell 中把 `amber` 换成 `.\dist\amber.exe`。
 
 ```bat
-cd /d C:\Work\AmberToolbox
-amber scan
 amber scan --section cpu,gpu,smart --json
-amber check --days 30
-amber report --format html --output my-check.html
-amber monitor --interval 1000 --duration 60 --output monitor.json
-amber describe --json
+amber check --days 30 --share
+amber report --format html --output report.html
+amber monitor --section cpu,gpu --interval 1000 --duration 60 --output monitor.json
 ```
 
-在 PowerShell 中用 `.\dist\amber.exe` 代替 `amber`。新建报告或监控记录时请选择空闲文件名。系统接口受限时，程序会标明未提供或部分可用，不会将空值当零。
+- `amber scan` 默认读取 10 项基础信息，`--section all` 扩展到 15 项。`amber describe --json` 可枚举命令、字段和单位。
+- `amber monitor --json` 向标准输出逐行发送样本与最终统计。省略时长时按 Ctrl+C 停止。文件输出使用新文件名，不覆盖已有内容。
+- `amber mcp` 提供 4 个只读工具。配置示例中的路径需指向自己的 `amber.exe`。优先用 `amber_summary` 获取精简信息，按需再读取设备清单。连接前请确认客户端如何处理工具返回的数据。
 
-## 图形界面
+[Python 示例](examples/inventory.py) · [MCP 配置](examples/mcp.json) · [自定义诊断规则](examples/rules.json) · [命令与退出码](docs/automation.md)
 
-| 页面 | 用法 |
-| --- | --- |
-| 硬件概览、硬件详情 | 浏览处理器、显卡、内存、物理盘和卷、主板及 BIOS、网卡、显示器、系统。首页卡片可点进详情。 |
-| 一键体检 | 读取 15 类硬件、传感器快照和系统日志。按重要程度展示证据、时间、建议。可保存历史、导出文件、填写验机清单。 |
-| 实时监控 | 最近 60 个采样点、最小/平均/最大值、暂停、悬浮窗、温度提醒。最多保留最近 3600 个点供导出，会话统计从启动监控开始累计。 |
-| 硬盘健康 | NVMe SMART 温度、通电时长、备用空间、寿命消耗、读写量、介质错误和异常关机累计等。其他接口尝试 Windows 存储可靠性计数。 |
-| 设备异常、驱动与平台 | 按名称、硬件类型及错误代码分组。驱动筛选、签名状态、外设、电池容量、NUMA、纠错类型与 IPMI 状态。 |
-| 性能与压力 | 短测、3D 帧时间、限时测试和停止控制。进入页面不会启动负载。 |
-| 网络与外设 | 本地接口计数、指定单个目标的连通性、纯色和渐变、键鼠、XInput、左右声道、麦克风录音回放、系统相机入口。 |
-| 历史对比 | 查看最近 50 次手动保存记录，比较最近两份配置和提醒。 |
-| 设置与帮助 | 切换深浅配色、会话采样间隔、温度提醒与日志范围，载入本地 JSON 规则，查看英文字段概览。 |
+## 数据和安全
 
-F5 刷新当前页。Esc 返回首页。Ctrl+S 可在基础硬件页导出 JSON，在体检页导出体检报告。切换页面会取消正在进行的监控和限时测试。健康报告支持 HTML、PDF、JSON、Markdown、TXT、CSV。PDF 采用 Windows 字体栅格化，适合打印；检索与数据分析请使用 HTML、JSON。
+打开程序默认采集本机数据，不安装驱动、修改 BIOS 或自动上传报告。**完整报告可能包含自定义设备名和时间记录**。分享摘要省略型号、具体时间、原始日志和自定义规则，复制前仍可预览。提交问题请遵循[隐私说明](SECURITY.md)。
 
-## 边界与隐私
+监控提供 21 项候选读数。部分 CPU 温度、转速和电压需要已有的 LibreHardwareMonitor 或 OpenHardwareMonitor WMI 数据。NVIDIA 监控优先使用 NVML。传感器读不到时显示横线或 `null`。采集成功只表示接口返回了数据。
 
-- **采集状态和健康状态不同**。设备驱动报错、历史超时或意外重启本身不能证明部件损坏。存储端口与磁盘的对应关系仅表示当前映射。时间窗口内没有记录也不能排除问题。
-- 默认不安装驱动、不请求管理员权限。部分传感器依赖另行启用的 LibreHardwareMonitor 或 OpenHardwareMonitor WMI 服务。NVIDIA 监控使用已安装驱动提供的 NVML。诊断器未提供的温度、电压、风扇读数显示为空。
-- 显卡计算测试需兼容的 CUDA 驱动和硬件。温度保护缺失时对应压力测试会被阻止。短测不能替代完整的内存、显存、坏块或电源检测。详见[测试方法与限制](docs/testing.md)。
-- 序列号、主机名、MAC、IP 和设备实例后缀不作为报告字段。设备名等厂商文本仍可能包含标识符，分享前请自行检查。历史目录为 `%LOCALAPPDATA%\AmberToolbox\History`。默认不保存历史。麦克风测试只在点击开始后录 3 秒，缓冲区在内存中，关闭即清除。
-- AI 客户端由用户自行选择。MCP 只开放三个只读工具。可选 Ollama 解释功能仅向固定回环地址请求已安装模型，不自动下载。规则文件只支持阈值判断，不加载可执行代码。
-- 没有自动上传、自动更新驱动、清理系统或修改 BIOS 的功能。软件未做代码签名。
+性能测试由用户主动启动。磁盘短测会写入并回读 32 MiB 临时文件，GPU 计算需要兼容 CUDA 的显卡。压力测试限时运行，缺少相应温度读数时拒绝启动。开始前请保存工作。详见[测试方法](docs/testing.md)。
 
-## 工程与开源
+## 从源码构建
 
-`src/AmberToolbox.Core` 放采集、诊断、监控、报告和测试逻辑，`src/AmberToolbox.App` 为 WPF 界面，`src/AmberToolbox.Cli` 提供命令行和 MCP。`tests` 内为自动化测试，`examples` 提供规则、MCP 和 Python 示例。Windows CI 只构建、测试和验证命令契约，不自动发布。
+在 Windows x64 安装含桌面目标包的 .NET 10 SDK。关闭正在运行的开发版后，使用 CMD 执行以下命令。
 
-自有代码按 [MPL-2.0](LICENSE) 提供。参见[第三方许可](THIRD-PARTY-NOTICES.md)及[贡献说明](CONTRIBUTING.md)。
+```bat
+git clone https://github.com/Mobius-Bron/AmberToolbox.git
+cd AmberToolbox
+build.cmd
+dist\amber.exe --version
+```
+
+`build.cmd` 会还原依赖、编译、运行测试并生成依赖本机运行时的 `dist`。用 PowerShell 7 执行 `./scripts/package.ps1` 可生成自包含 ZIP 和 SHA-256 校验文件。维护者请阅读[发布流程](docs/releasing.md)。
+
+项目采用 [MPL-2.0](LICENSE)。欢迎提交[兼容性反馈](https://github.com/Mobius-Bron/AmberToolbox/issues/new/choose)或[参与开发](CONTRIBUTING.md)。另见[第三方许可](THIRD-PARTY-NOTICES.md)与[后续计划](docs/roadmap.md)。

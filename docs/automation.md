@@ -10,6 +10,7 @@
 | `amber describe --json` | 模块、字段、原始单位、监控指标、命令。不采集硬件。 |
 | `amber scan --json` | 原有 10 项基础快照 |
 | `amber scan --section all --json` | 全部 15 项。可用逗号指定子集。--timeout 每模块等待 1–120 秒，默认 20 秒。 |
+| `amber check --share` | 输出供反馈使用的 Markdown 精简摘要。加 `--json` 可返回分类计数。不会上传，不能与 --save 或 --rules 合用。 |
 | `amber check --days 30 --json` | 全量快照、传感器、事件和建议。--days 范围 1–365，--save 才会保存至本地历史。 |
 | `amber report --format html --output report.html` | 新建体检报告。html、md、json、csv、txt 支持 stdout；pdf 必须指定文件。 |
 | `amber monitor --duration 60 --json` | 默认每秒一行 JSON，结束时输出汇总。--interval 单位毫秒，范围 250–60000。 |
@@ -40,7 +41,8 @@
 | --- | --- |
 | amber_inventory | `{"sections":"cpu,gpu,smart"}` 或空对象 |
 | amber_sensors | 空对象，读取一帧 |
-| amber_check | 空对象，返回近 30 天的诊断摘要 |
+| amber_summary | 空对象，返回近 30 天的精简计数，不包含设备名、日志原文和具体时间 |
+| amber_check | 空对象，返回近 30 天的诊断证据和建议，可能包含设备名和时间 |
 
 客户端可读取 structuredContent 或 content[0].text。stdio 以换行符分隔 JSON-RPC，无 TCP 端口、无 shell 工具、无文件写入。只连接可信的客户端，客户端可能把结果传给自己的模型服务。
 

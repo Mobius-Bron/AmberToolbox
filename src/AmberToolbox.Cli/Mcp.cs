@@ -17,6 +17,9 @@ internal static class Mcp
         new {name="amber_sensors",description="Read one local sample. Null denotes unavailable telemetry.",
             inputSchema=new {type="object",properties=new {},additionalProperties=false},
             annotations=new {readOnlyHint=true,openWorldHint=false}},
+        new {name="amber_summary",description="Count hardware findings without returning device names, raw events, sensor values or exact times. Prefer this to get an overview.",
+            inputSchema=new {type="object",properties=new {},additionalProperties=false},
+            annotations=new {readOnlyHint=true,openWorldHint=false}},
         new {name="amber_check",description="Summarize local device and event findings from the last 30 days. No stress test or export.",
             inputSchema=new {type="object",properties=new {},additionalProperties=false},
             annotations=new {readOnlyHint=true,openWorldHint=false}}
@@ -69,6 +72,8 @@ internal static class Mcp
                             output = await Inventory.ScanAsync(modules);
                         }
                         else if (name == "amber_sensors") output = await Telemetry.Once();
+                        else if (name == "amber_summary")
+                            output = IssueSummary.From(await Diagnosis.Run(30, CancellationToken.None));
                         else if (name == "amber_check")
                         {
                             var c = await Diagnosis.Run(30, CancellationToken.None);

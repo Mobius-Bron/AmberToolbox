@@ -71,14 +71,29 @@ public static class Reports
             main{max-width:920px;margin:24px auto;background:white;padding:30px 5%;border-top:5px solid #fdad2f;overflow-wrap:anywhere}
             h1{margin:0;font-size:26px}h2{font-size:19px;margin:26px 0 12px;border-bottom:1px solid #cad5e2;padding-bottom:6px}
             h3{margin:15px 0 3px;color:#21656c;font-size:16px}p{margin:3px 0;white-space:pre-wrap}h3:first-of-type{color:#955009}
+            summary{cursor:pointer;font-size:18px;color:#174351;font-weight:600}details{background:#f1f6fa;padding:14px 18px;margin:12px 0}
+            summary::after{content:"   展开明细";font-size:13px;color:#5b6d7e}details[open]>summary::after{content:"   收起明细"}
             @media print{body{background:white}main{margin:0;padding:0}h2,h3{break-after:avoid}p{break-inside:avoid}}
             </style></head><body><main>
             """;
-        return head + string.Join("\n", lines.Select(l =>
+        var html = new StringBuilder(head);
+        bool collapsed = false;
+        foreach (var line in lines)
         {
-            string tag = l.Level == 0 ? "p" : "h" + l.Level;
-            return $"<{tag}>{WebUtility.HtmlEncode(l.Text)}</{tag}>";
-        })) + "</main></body></html>";
+            if (line.Level == 2 && collapsed) { html.AppendLine("</details>"); collapsed = false; }
+            string text = WebUtility.HtmlEncode(line.Text);
+            if (line.Level == 2 && (line.Text.StartsWith("设备驱动    ·", StringComparison.Ordinal)
+                || line.Text.StartsWith("外设清单    ·", StringComparison.Ordinal)))
+            {
+                html.AppendLine($"<details><summary>{text}</summary>");
+                collapsed = true;
+                continue;
+            }
+            string tag = line.Level == 0 ? "p" : "h" + line.Level;
+            html.AppendLine($"<{tag}>{text}</{tag}>");
+        }
+        if (collapsed) html.AppendLine("</details>");
+        return html.Append("</main></body></html>").ToString();
     }
     public static void Export(HealthCheck check, string format, string path)
     {

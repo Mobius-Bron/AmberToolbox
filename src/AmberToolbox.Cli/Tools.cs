@@ -11,7 +11,7 @@ internal static partial class Tools
     {
         ["scan"] = "--section all --timeout 20",
         ["monitor"] = "--section cpu,gpu --interval 1000 --duration 60 --count 60 --format jsonl",
-        ["check"] = "--days 30 --save --rules FILE",
+        ["check"] = "--days 30 --save --rules FILE --share",
         ["report"] = "--days 30 --format html --rules FILE --output FILE",
         ["explain"] = "--days 30 --model NAME",
         ["history"] = "",
@@ -39,7 +39,7 @@ internal static partial class Tools
                     throw new ArgumentException("命令不支持此选项。");
                 var key = option[2..];
                 string value = "true";
-                if (key is not ("json" or "confirm" or "save"))
+                if (key is not ("json" or "confirm" or "save" or "share"))
                 {
                     if (++i >= args.Length || args[i].StartsWith("--", StringComparison.Ordinal) || string.IsNullOrWhiteSpace(args[i]))
                         throw new ArgumentException($"--{key} 缺少值。");
@@ -47,6 +47,8 @@ internal static partial class Tools
                 }
                 if (!_values.TryAdd(key, value)) throw new ArgumentException("选项重复。");
             }
+            if (Has("share") && (Has("save") || Has("rules")))
+                throw new ArgumentException("--share 不接受 --save 或 --rules，避免意外保存完整快照或执行自定义规则。");
             if (Has("json") && Has("format") && Get("format") is not ("json" or "jsonl"))
                 throw new ArgumentException("--json 与选定格式不兼容。");
         }
@@ -146,6 +148,11 @@ internal static partial class Tools
                     throw new ArgumentException("请检查报告格式，PDF 需要指定 --output。");
                 var rules = o.Has("rules") ? Rule.Read(o.Get("rules")) : null;
                 var check = await Diagnosis.Run(o.Number("days", 30, 1, 365), token, rules);
+                if (o.Has("share"))
+                {
+                    var issue = IssueSummary.From(check);
+                    return Send(issue, issue.Markdown(), issue.Status switch { "complete" => 0, "partial" => 1, _ => 3 });
+                }
                 if (o.Has("save")) History.Save(check);
                 if (o.Has("output")) Reports.Export(check, fmt, o.Get("output"));
                 else if (cmd == "check" && !o.Has("json"))

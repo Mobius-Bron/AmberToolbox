@@ -203,20 +203,39 @@ public partial class MainWindow
     {
         var content = Stack();
         var note = Label("", 13, false, Muted);
+        var indicator = new ProgressBar
+        {
+            IsIndeterminate = true,
+            Visibility = Visibility.Collapsed,
+            Height = 4,
+            Margin = new Thickness(0, 0, 0, 14),
+            Foreground = Paint("#D98C09"),
+            BorderThickness = new Thickness(0)
+        };
         async Task RefreshCheck()
         {
             note.Text = "正在采集并分析最近 " + _days + " 天的数据…";
-            var report = await Diagnosis.Run(_days, token, _rules);
-            token.ThrowIfCancellationRequested();
-            _last = report;
-            Render(report);
+            indicator.Visibility = Visibility.Visible;
+            content.IsEnabled = false;
+            try
+            {
+                var report = await Diagnosis.Run(_days, token, _rules);
+                token.ThrowIfCancellationRequested();
+                _last = report;
+                Render(report);
+            }
+            finally
+            {
+                indicator.Visibility = Visibility.Collapsed;
+                content.IsEnabled = true;
+            }
         }
         void Render(HealthCheck check)
         {
             content.Children.Clear();
             note.Text = $"{check.Hardware.CapturedAt:yyyy-MM-dd HH:mm:ss}    ·    近 {check.Events.Days} 天    ·    {check.Status}";
             var save = ActionButton("保存至历史", () => { History.Save(check); note.Text = "已保存至本地历史记录。"; });
-            content.Children.Add(Row(ActionButton("导出报告", () => ExportReport(check), true), save, ActionButton("历史对比", () => _model.Go("history")), ActionButton("验机清单", () => InspectMachine(check))));
+            content.Children.Add(Row(ActionButton("导出报告", () => ExportReport(check), true), ActionButton("分享摘要", () => PreviewSummary(check)), save, ActionButton("历史对比", () => _model.Go("history")), ActionButton("验机清单", () => InspectMachine(check))));
             content.Children.Add(Box(Stack(Label($"发现 {check.Findings.Length} 项提醒", 20, true),
                 Label($"优先处理  {check.Findings.Count(f => f.Level == "high")}     /     需检查  {check.Findings.Count(f => f.Level == "warning")}     /     留意  {check.Findings.Count(f => f.Level == "notice")}         ·         匹配系统事件  {check.Events.Items.Length} 条", 14, false, Muted))));
             var model = Input("");
@@ -248,10 +267,57 @@ public partial class MainWindow
             }
         }
         var btn = AsyncButton("重新体检", RefreshCheck, true);
-        panel.Children.Add(Row(btn, note)); panel.Children.Add(content);
+        panel.Children.Add(Row(btn, note)); panel.Children.Add(indicator); panel.Children.Add(content);
         if (_last != null) { Render(_last); return; }
         btn.IsEnabled = false;
         try { await RefreshCheck(); } finally { btn.IsEnabled = true; }
+    }
+
+    private void PreviewSummary(HealthCheck check)
+    {
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = "分享前预览",
+            Width = 680,
+            Height = 540,
+            MinWidth = 480,
+            MinHeight = 310,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Paint(CardBg)
+        };
+        var body = new DockPanel { Margin = new Thickness(24) };
+        var caption = Label("摘要仅包含分类和计数。复制前请核对内容，程序不会自动发布。", 14, false, Muted);
+        DockPanel.SetDock(caption, Dock.Top);
+        body.Children.Add(caption);
+        var preview = new TextBox
+        {
+            Text = IssueSummary.From(check).Markdown(),
+            IsReadOnly = true,
+            Background = Paint(_dark ? "#101A2C" : "#F5F7FA"),
+            Foreground = Paint(Ink),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            BorderBrush = Paint(Edge),
+            Padding = new Thickness(14),
+            Margin = new Thickness(0, 10, 0, 15),
+            FontSize = 14,
+            FontFamily = new FontFamily("Consolas, Microsoft YaHei UI")
+        };
+        var feedback = Label("", 12, false, Muted);
+        var actions = Row(ActionButton("复制 Markdown", () =>
+        {
+            try { Clipboard.SetText(preview.Text); feedback.Text = "已复制"; }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                preview.SelectAll(); preview.Focus(); feedback.Text = "剪贴板忙，请按 Ctrl+C 重试。";
+            }
+        }, true), ActionButton("关闭", dialog.Close), feedback);
+        DockPanel.SetDock(actions, Dock.Bottom);
+        body.Children.Add(actions);
+        body.Children.Add(preview);
+        dialog.Content = body;
+        dialog.ShowDialog();
     }
 
     private async void ExportReport(HealthCheck check)
