@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Amber.ico</ApplicationIcon>
+    <AssemblyName>AmberToolbox</AssemblyName>
+    <RootNamespace>AmberToolbox.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AmberToolbox.Core/AmberToolbox.Core.csproj" />
+  </ItemGroup>
+</Project>

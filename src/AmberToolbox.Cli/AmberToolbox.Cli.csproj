@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>amber</AssemblyName>
+    <RootNamespace>AmberToolbox.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AmberToolbox.Core/AmberToolbox.Core.csproj" />
+  </ItemGroup>
+</Project>

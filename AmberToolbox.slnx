@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AmberToolbox.App/AmberToolbox.App.csproj" />
+    <Project Path="src/AmberToolbox.Cli/AmberToolbox.Cli.csproj" />
+    <Project Path="src/AmberToolbox.Core/AmberToolbox.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AmberToolbox.Tests/AmberToolbox.Tests.csproj" />
+  </Folder>
+</Solution>

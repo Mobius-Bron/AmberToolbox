@@ -1,0 +1,57 @@
+<UserControl x:Class="AmberToolbox.App.Chip"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Focusable="False" IsHitTestVisible="False">
+  <Viewbox Stretch="Uniform">
+    <Canvas Width="456" Height="158" ClipToBounds="True">
+      <Canvas.Resources>
+        <DrawingBrush x:Key="dots" TileMode="Tile" Viewport="0,0,17,17" ViewportUnits="Absolute">
+          <DrawingBrush.Drawing>
+            <GeometryDrawing Brush="#546787" Geometry="M0,0 H1.5 V1.5 H0 Z M17,17"/>
+          </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <LinearGradientBrush x:Key="gold" StartPoint="0,0" EndPoint="1,1">
+          <GradientStop Color="#FFE293" Offset="0"/><GradientStop Color="#FFAA27" Offset="0.64"/>
+          <GradientStop Color="#EC7C11" Offset="1"/>
+        </LinearGradientBrush>
+        <Path x:Key="socket" x:Shared="False" Stroke="#617799" StrokeThickness="1"
+          Fill="#213047" Data="M242,23 L353,78 242,133 131,78Z"/>
+        <Path x:Key="pins" x:Shared="False" Canvas.Left="110" Canvas.Top="40" Stroke="#FFC059"
+          StrokeThickness="2.7" Data="M62.0,31.0 l-7,-3.5 M67.4,28.3 l-7,-3.5 M72.8,25.6 l-7,-3.5 M78.2,22.9 l-7,-3.5 M83.6,20.2 l-7,-3.5 M89.0,17.5 l-7,-3.5 M94.4,14.8 l-7,-3.5 M99.8,12.1 l-7,-3.5 M105.2,9.4 l-7,-3.5 M110.6,6.7 l-7,-3.5 M116.0,4.0 l-7,-3.5 M121.4,1.3 l-7,-3.5"/>
+        <Path x:Key="wire" x:Shared="False" Stroke="#485E7D" Data="M226,60 l-57,-28.5 h-30 l-47,-23.5 M217,65 l-63,-31.5 h-37 l-47,-23.5 M208,70 l-69,-34.5 h-44 l-47,-23.5 M199,75 l-75,-37.5 h-51 l-47,-23.5 M190,80 l-81,-40.5 h-58 l-47,-23.5 M181,85 l-87,-43.5 h-65 l-47,-23.5 M172,90 l-93,-46.5 h-72 l-47,-23.5"/>
+      </Canvas.Resources>
+      <Rectangle Width="456" Height="158" Fill="{StaticResource dots}" Opacity=".6"/>
+      <Ellipse Width="410" Height="240" Canvas.Left="42" Canvas.Top="-42">
+        <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#465878"/>
+        <GradientStop Color="#00465878" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+      </Ellipse>
+      <StaticResource ResourceKey="wire"/>
+      <Canvas RenderTransform="1,0,0,-1,0,169"><StaticResource ResourceKey="wire"/></Canvas>
+      <Canvas RenderTransform="-1,0,0,1,484,0"><StaticResource ResourceKey="wire"/></Canvas>
+      <Canvas RenderTransform="-1,0,0,-1,484,169"><StaticResource ResourceKey="wire"/></Canvas>
+      <Path Stroke="#6D819C" Data="M59,103 H124 L177,77 M305,90 L395,135 H456 M138,0 L218,40 M358,0 L308,25 M402,33 H375 L333,54"/>
+      <Path Stroke="#FFB73C" StrokeThickness="1.5" Data="M74,60 H120 L176,88 M306,83 L380,46 H412 M87,147 L176,103 M319,98 L389,133 H423"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="71.5" Canvas.Top="57.5" Fill="#FFD07C"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="409.5" Canvas.Top="43.5" Fill="#FFD07C"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="84.5" Canvas.Top="144.5" Fill="#FFD07C"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="420.5" Canvas.Top="130.5" Fill="#FFD07C"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="399.5" Canvas.Top="30.5" Fill="#FFD07C"/>
+      <Ellipse Width="5" Height="5" Canvas.Left="56.5" Canvas.Top="100.5" Fill="#FFD07C"/>
+      <Path Fill="#0F192B" Data="M131,78 V89 L242,144 L353,89 V78 Z"/>
+      <Path Stroke="#50688B" Data="M131,84 L242,139 L353,84"/>
+      <StaticResource ResourceKey="socket"/>
+      <Path Stroke="#A6B9CE" Data="M242,29 L342,78 242,127 142,78 Z"/>
+      <StaticResource ResourceKey="pins"/>
+      <Canvas RenderTransform="-1,0,0,1,484,0"><StaticResource ResourceKey="pins"/></Canvas>
+      <Canvas RenderTransform="1,0,0,-1,0,155"><StaticResource ResourceKey="pins"/></Canvas>
+      <Canvas RenderTransform="-1,0,0,-1,484,155"><StaticResource ResourceKey="pins"/></Canvas>
+      <Path Fill="#121C2B" Stroke="#8193AB" Data="M160,71 L242,30 L324,71 V81 L242,122 L160,81 Z"/>
+      <Path Fill="#2B3B52" Stroke="#C0CDE0" Data="M160,71 L242,30 L324,71 L242,112 Z"/>
+      <Path Fill="#C37014" Data="M175,65 L242,32 L309,65 V74 L242,107 L175,74Z"/>
+      <Path Fill="#F99D24" Data="M175,65 L242,98 V107 L175,74Z"/>
+      <Path Fill="{StaticResource gold}" Stroke="#FFE6A6" StrokeThickness="1.3" Data="M175,65 L242,32 L309,65 L242,98 Z"/>
+      <Path Stroke="#FFF4CC" Opacity=".75" Data="M185,65 L242,37 299,65 242,93Z"/>
+      <Path Fill="#724310" Data="M214,70 L237,54 249,54 270,70 257,70 243,59 228,70 Z M235,70 L242,64 249,70Z"/>
+    </Canvas>
+  </Viewbox>
+</UserControl>

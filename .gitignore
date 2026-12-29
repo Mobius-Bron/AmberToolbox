@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.suo
+*.user
+*.log
+artifacts/
+dist/
+TestResults/
+reports/
+*.local.json
+amber-*.json
