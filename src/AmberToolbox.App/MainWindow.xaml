@@ -2,7 +2,7 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:local="clr-namespace:AmberToolbox.App"
-  Title="AmberToolbox · 琥珀工具箱" Width="1180" Height="804" MinWidth="925" MinHeight="600"
+  Icon="Amber.ico" Title="AmberToolbox · 琥珀工具箱" Width="1180" Height="804" MinWidth="925" MinHeight="600"
   WindowStartupLocation="CenterScreen" Background="#F5F7FA" FontFamily="Segoe UI, Microsoft YaHei UI"
   FontSize="14" Foreground="#182538" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
   Loaded="OnLoaded" PreviewKeyDown="OnKey">

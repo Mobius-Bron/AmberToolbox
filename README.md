@@ -1,4 +1,4 @@
-# AmberToolbox · 琥珀工具箱
+# <img src="docs/images/amber.png" width="44" alt=""> AmberToolbox · 琥珀工具箱
 
 [![Windows 构建与测试](https://github.com/Mobius-Bron/AmberToolbox/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Mobius-Bron/AmberToolbox/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/Mobius-Bron/AmberToolbox?label=Release&color=cc790c)](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)
@@ -7,17 +7,22 @@
 
 在 Windows 上查看电脑配置、监控硬件、排查故障。桌面窗口、命令行和 AI 客户端共用同一套采集逻辑。
 
-**[下载 Windows x64 便携版](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)**　·　[命令行与 MCP](docs/automation.md)　·　[检测方法与限制](docs/testing.md)　·　[更新记录](CHANGELOG.md)
+**[直接下载图形版 EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.exe)**　·　**[下载完整版 ZIP（含 CLI 和 MCP）](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.zip)**
+
+[全部版本与校验文件](https://github.com/Mobius-Bron/AmberToolbox/releases/latest)　·　[命令行与 MCP](docs/automation.md)　·　[检测方法与限制](docs/testing.md)　·　[更新记录](CHANGELOG.md)
 
 ![AmberToolbox 硬件概览，展示处理器、显卡、内存、物理盘和异常设备入口](docs/images/overview.png)
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/Mobius-Bron/AmberToolbox/releases) 的 **Assets** 中下载文件名以 `-win-x64.zip` 结尾的压缩包。`Source code` 是源码。
-2. 完整解压，双击 `start-gui.cmd` 或 `dist\AmberToolbox.exe`。便携版自带 .NET 桌面运行时，面向 Windows 10 / 11 x64。请保留整个 `dist` 目录。
-3. 打开 **一键体检**，查看需要优先处理的提醒。选择 **导出报告** 保留完整记录，或选择 **分享摘要** 预览适合贴到 Issue 的 Markdown。
+两个版本都适用于 Windows 10 / 11 x64，已包含 .NET 桌面运行时。GitHub 的 `Source code` 压缩包仅供开发者编译。
 
-软件未做 Windows 代码签名。可用 `Get-FileHash .\AmberToolbox-1.1.0-win-x64.zip -Algorithm SHA256` 与同名 `.sha256` 文件核对。默认无需安装。可选的 `install.cmd` 会询问是否复制到当前用户的程序目录并添加开始菜单入口。
+- **只想看电脑配置**　下载 `AmberToolbox-1.1.1-win-x64.exe`，直接双击琥珀色 A 图标。首次启动会把部分运行库释放到本机临时目录，可能需要几秒。
+- **还需要命令行或 AI 调用**　完整解压 ZIP，双击第一层的 **`AmberToolbox.exe`**。请保留旁边的 `dist` 文件夹。独立图标在 `dist\AmberToolbox.ico`。
+
+打开 **一键体检**，查看需要优先处理的提醒。选择 **导出报告** 保留完整记录，或选择 **分享摘要** 预览适合贴到 Issue 的 Markdown。
+
+软件未做 Windows 代码签名。可用 `Get-FileHash .\AmberToolbox-1.1.1-win-x64.exe -Algorithm SHA256` 与同名 `.sha256` 文件核对。默认无需安装。可选的 `install.cmd` 会询问是否复制到当前用户的程序目录并添加带图标的开始菜单快捷方式。
 
 ## 从一个问题开始
 
@@ -74,6 +79,6 @@ build.cmd
 dist\amber.exe --version
 ```
 
-`build.cmd` 会还原依赖、编译、运行测试并生成依赖本机运行时的 `dist`。用 PowerShell 7 执行 `./scripts/package.ps1` 可生成自包含 ZIP 和 SHA-256 校验文件。维护者请阅读[发布流程](docs/releasing.md)。
+`build.cmd` 会还原依赖、编译、运行测试并在项目根目录生成 `AmberToolbox.exe`，依赖项位于 `dist`。用 PowerShell 7 执行 `./scripts/package.ps1` 可生成单文件 EXE、完整 ZIP 和各自的 SHA-256 校验文件。维护者请阅读[发布流程](docs/releasing.md)。
 
 项目采用 [MPL-2.0](LICENSE)。欢迎提交[兼容性反馈](https://github.com/Mobius-Bron/AmberToolbox/issues/new/choose)或[参与开发](CONTRIBUTING.md)。另见[第三方许可](THIRD-PARTY-NOTICES.md)与[后续计划](docs/roadmap.md)。

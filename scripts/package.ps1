@@ -17,7 +17,8 @@ $target = [IO.Directory]::CreateDirectory($Destination).FullName
 $name = "AmberToolbox-$version-win-x64"
 $zip = Join-Path $target "$name.zip"
 $hashFile = "$zip.sha256"
-if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath $hashFile)) { throw 'Existing package. Choose a new -Destination.' }
+$exe = Join-Path $target "$name.exe"
+if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath $hashFile) -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath "$exe.sha256")) { throw 'Existing package. Choose a new -Destination.' }
 
 # Publish into an empty staging directory, never the interactive dist folder.
 $stage = Join-Path $root ('artifacts\stage-' + [guid]::NewGuid().ToString('N'))
@@ -27,7 +28,7 @@ $dist = Join-Path $package 'dist'
 $restore = @()
 if ($Source) { $restore = @('--source', $Source) }
 foreach ($project in 'App','Cli') {
-    dotnet publish "src\AmberToolbox.$project" -c Release -r win-x64 --self-contained true -o $dist @restore -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true
+    dotnet publish "src\AmberToolbox.$project" -p:AmberRootLauncher=true -c Release -r win-x64 --self-contained true -o $dist @restore -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true
     if ($LASTEXITCODE) { throw "Could not publish $project" }
 }
 foreach ($file in 'AmberToolbox.exe','amber.exe','hostfxr.dll','coreclr.dll','PresentationFramework.dll') {
@@ -38,9 +39,20 @@ if ($LASTEXITCODE -or $meta.version -ne $version) { throw 'CLI version mismatch'
 $spec = & (Join-Path $dist 'amber.exe') describe --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $spec.commands.check -notmatch '--share') { throw 'Missing CLI contract' }
 
+# The standalone download must not depend on the package or its dist directory.
+$standalone = Join-Path $stage 'standalone'
+dotnet publish src/AmberToolbox.App -c Release -r win-x64 --self-contained true -o $standalone @restore `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+    -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true
+if ($LASTEXITCODE) { throw 'Standalone publish failed' }
+if (@(Get-ChildItem -LiteralPath $standalone -File -Recurse).Count -ne 1) { throw 'Unexpected standalone files' }
+$single = Join-Path $standalone 'AmberToolbox.exe'
+& ./scripts/test-launch.ps1 -Path (Join-Path $package 'AmberToolbox.exe'),$single
+Copy-Item -LiteralPath src/AmberToolbox.App/Amber.ico -Destination (Join-Path $dist 'AmberToolbox.ico')
+
 # Only these repository files are shipped alongside the dotnet publish output.
 $files = @('README.md','README.en.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.md','SECURITY.md','CONTRIBUTING.md',
- 'start-gui.cmd','amber.cmd','install.cmd','docs\automation.md','docs\testing.md','docs\images\overview.png',
+ 'start-gui.cmd','amber.cmd','install.cmd','docs\automation.md','docs\testing.md','docs\roadmap.md','docs\releasing.md','docs\images\amber.png','docs\images\overview.png',
  'docs\images\diagnostics.png',"docs\releases\$release.md",'examples\inventory.py','examples\mcp.json','examples\rules.json','examples\smoke.ps1',
  'notices\dotnet-MIT.txt','notices\dotnet-third-party.txt','notices\windowsdesktop-runtime-license.txt',
  'notices\core-runtime-license.txt','notices\core-runtime-third-party.txt')
@@ -56,6 +68,10 @@ $unexpected = Get-ChildItem -LiteralPath $package -Recurse -Force -File | Where-
 }
 if ($unexpected) { throw "Unexpected data in package: $($unexpected.Name -join ', ')" }
 [IO.Compression.ZipFile]::CreateFromDirectory($package,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
-$sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-Set-Content -LiteralPath $hashFile -Value "$sha  $name.zip" -Encoding ascii
-Write-Output "$sha  $name.zip"
+Copy-Item -LiteralPath $single -Destination $exe
+foreach ($asset in $zip, $exe) {
+    $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $asset).Hash.ToLowerInvariant()
+    $line = "$sha  $([IO.Path]::GetFileName($asset))"
+    Set-Content -LiteralPath "$asset.sha256" -Value $line -Encoding ascii
+    Write-Output $line
+}

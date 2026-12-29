@@ -1,6 +1,6 @@
-# AmberToolbox
+# <img src="docs/images/amber.png" width="44" alt=""> AmberToolbox
 
-[简体中文](README.md) · [Download for Windows x64](https://github.com/Mobius-Bron/AmberToolbox/releases/latest) · [CLI & MCP reference](docs/automation.md) · [License](LICENSE)
+[简体中文](README.md) · [Download GUI EXE](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.exe) · [Download full ZIP](https://github.com/Mobius-Bron/AmberToolbox/releases/download/v1.1.1/AmberToolbox-1.1.1-win-x64.zip) · [CLI & MCP reference](docs/automation.md) · [License](LICENSE)
 
 Inspect hardware, record sensor readings and correlate Windows events with storage and driver information. The desktop interface is primarily in Simplified Chinese. Settings includes an English inventory view. CLI commands, JSON keys and MCP tool names use English identifiers.
 
@@ -8,8 +8,8 @@ Inspect hardware, record sensor readings and correlate Windows events with stora
 
 ## Get started
 
-1. Download the **-win-x64.zip** asset on the [Releases page](https://github.com/Mobius-Bron/AmberToolbox/releases). The source archives do not contain executables.
-2. Extract the whole folder on Windows 10 or 11 x64. Run `start-gui.cmd` or `dist\AmberToolbox.exe`. The portable package includes .NET Desktop. The executables are unsigned. Compare the SHA-256 digest with the accompanying checksum file.
+1. On Windows 10 or 11 x64, double-click the standalone EXE for the GUI. It includes .NET Desktop and extracts native libraries on first launch. The executables are unsigned. Check the matching SHA-256 digest on the [Releases page](https://github.com/Mobius-Bron/AmberToolbox/releases).
+2. For CLI or MCP support, extract the full ZIP and run **`AmberToolbox.exe`** from its top folder. Keep the adjacent `dist` folder. A separate icon is available at `dist\AmberToolbox.ico`. Source archives require building.
 3. Select **一键体检** for a local check. **导出报告** saves full reports, while **分享摘要** previews a short Markdown summary for issue reports.
 
 ## Automation
@@ -36,6 +36,6 @@ CPU temperature and fan readings may require a separate WMI sensor provider. GPU
 
 ## Build
 
-On Windows x64 with .NET 10 SDK, run `build.cmd`. It restores, builds, tests and publishes the framework-dependent application to `dist`. Use PowerShell 7 and `./scripts/package.ps1` to build the self-contained release archive and its SHA-256 checksum.
+On Windows x64 with .NET 10 SDK, run `build.cmd`. It restores, builds, tests and publishes the framework-dependent application to `dist`. Use PowerShell 7 and `./scripts/package.ps1` to produce the standalone GUI, full ZIP and SHA-256 checksums.
 
 [MPL-2.0](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Mobius-Bron/AmberToolbox/issues/new/choose)

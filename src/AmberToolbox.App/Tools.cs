@@ -211,6 +211,44 @@ public partial class MainWindow
                 BorderThickness = new Thickness(0)
             },
             Label("历史目录    " + History.DirectoryPath, 12, false, Muted))));
+        panel.Children.Add(Box(Row(new Image { Source = Icon, Width = 36, Height = 36 },
+            Label($"AmberToolbox v{Inventory.Version}", 16, true),
+            ActionButton("开源许可与声明", ShowNotices))));
+    }
+
+    private void ShowNotices()
+    {
+        var assembly = typeof(MainWindow).Assembly;
+        const string prefix = "AmberToolbox.Notices.";
+        var names = assembly.GetManifestResourceNames()
+            .Where(n => n.StartsWith(prefix, StringComparison.Ordinal)).Order().ToArray();
+        var file = Choice(names.Select(n => n[prefix.Length..]).ToArray(), 0, 310);
+        var text = new TextBox
+        {
+            FontFamily = new FontFamily("Consolas"), IsReadOnly = true,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(12)
+        };
+        void Read()
+        {
+            if (file.SelectedIndex < 0) return;
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(names[file.SelectedIndex])!);
+            text.Text = reader.ReadToEnd();
+            text.ScrollToHome();
+        }
+        file.SelectionChanged += (_, _) => Read();
+        Read();
+        var panel = new DockPanel { Margin = new Thickness(16) };
+        var bar = Row(file, Label("MPL-2.0    ·    github.com/Mobius-Bron/AmberToolbox", 12, false, Muted));
+        DockPanel.SetDock(bar, Dock.Top);
+        panel.Children.Add(bar);
+        panel.Children.Add(text);
+        new Window
+        {
+            Owner = this, Title = "AmberToolbox · 开源许可与声明", Width = 830, Height = 530,
+            Content = panel, Background = Paint(CardBg), Icon = Icon,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        }.ShowDialog();
     }
 
     private void English()

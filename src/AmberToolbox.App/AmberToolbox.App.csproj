@@ -7,6 +7,30 @@
     <RootNamespace>AmberToolbox.App</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Amber.ico" />
+    <EmbeddedResource Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md;../../notices/*.txt"
+                      LogicalName="AmberToolbox.Notices.%(Filename)%(Extension)" />
     <ProjectReference Include="../AmberToolbox.Core/AmberToolbox.Core.csproj" />
   </ItemGroup>
+  <!-- Only the distribution scripts opt in. Keep the managed files under dist/
+       while giving Explorer a native, icon-bearing apphost beside that folder. -->
+  <Target Name="PublishRootLauncher" AfterTargets="Publish"
+          DependsOnTargets="_GetAppHostPaths"
+          Condition="'$(AmberRootLauncher)' == 'true' and '$(PublishSingleFile)' != 'true'">
+    <PropertyGroup>
+      <_AmberDist>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_AmberDist>
+      <_AmberLauncher>$([System.IO.Path]::GetFullPath('$(_AmberDist)\..\AmberToolbox.exe'))</_AmberLauncher>
+      <!-- AppLocal is resolved relative to the managed DLL, already in dist. -->
+      <_AmberSearch Condition="'$(SelfContained)' == 'true'">AppLocal</_AmberSearch>
+    </PropertyGroup>
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_AmberDist)', '[\\/]dist[\\/]*$'))"
+           Text="AmberRootLauncher requires the output folder to be named dist." />
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(_AmberLauncher)"
+                   AppBinaryName="dist\AmberToolbox.dll"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                   WindowsGraphicalUserInterface="true"
+                   DotNetSearchLocations="$(_AmberSearch)" />
+    <Message Importance="high" Text="GUI launcher: $(_AmberLauncher)" />
+  </Target>
 </Project>
